@@ -1,7 +1,7 @@
 /* Bộ óc của máy khi chơi Cờ chặt (hàm thuần).
    'easy'   — ăn được thì ăn nhiều nhất, 35% đi bừa.
    'normal' — nhìn trước 4 nước bằng alpha-beta, chọn nước cho hiệu số quân tốt nhất. */
-import { applyMove, count, hasMove, legalMoves, outcome } from './rules.js';
+import { applyMove, count, hasMove, isLone, legalMoves, outcome } from './rules.js';
 
 function search(cells, seat, depth, alpha, beta) {            // giá trị cho 'seat' là người sắp đi
   const ms = legalMoves(cells, seat);
@@ -12,6 +12,7 @@ function search(cells, seat, depth, alpha, beta) {            // giá trị cho 
     const c = cells.slice(); applyMove(c, seat, m.from, m.to);
     let v;
     if (count(c, 1 - seat) === 0) v = 1000 + depth;
+    else if (isLone(c)) v = 0;                                  // mỗi bên 1 quân: ván hòa, không đánh tiếp
     else v = -search(c, 1 - seat, depth - 1, -beta, -alpha);
     if (v > best) best = v;
     if (best > alpha) alpha = best;
@@ -31,7 +32,7 @@ export function chooseMove(cells, seat, level = 'normal', rnd = Math.random, dep
   let best = ms[0], bv = -Infinity;
   for (const m of ms) {
     const c = cells.slice(); applyMove(c, seat, m.from, m.to);
-    const v = (count(c, 1 - seat) === 0 ? 1000 + depth : -search(c, 1 - seat, depth - 1, -Infinity, Infinity)) + rnd() * 0.01;
+    const v = (count(c, 1 - seat) === 0 ? 1000 + depth : isLone(c) ? 0 : -search(c, 1 - seat, depth - 1, -Infinity, Infinity)) + rnd() * 0.01;
     if (v > bv) { bv = v; best = m; }
   }
   return best;

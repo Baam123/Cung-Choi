@@ -146,7 +146,7 @@ export function renderLobbyCC(st, host) {
         <li><b>Vây:</b> đi quân sao cho một quân địch bị kẹp giữa hai quân của mình trên một đường thẳng thì ăn quân địch đó.</li>
         <li><b>Chặt:</b> đi quân vào điểm nằm giữa hai quân địch trên một đường thẳng thì ăn luôn cả hai quân địch đó.</li>
         <li>Một nước đi có thể ăn nhiều quân cùng lúc. Ai hết quân hoặc hết nước đi thì thua.</li>
-        <li>Đi ${QUIET_LIMIT} nước liên tiếp mà không ai ăn quân nào thì hòa.</li>
+        <li>Hòa khi mỗi bên chỉ còn đúng <b>1 quân</b>, hoặc khi đi ${QUIET_LIMIT} nước liên tiếp mà không ai ăn quân nào.</li>
       </ol></details>
     ${host ? botCardHtml(st) : ''}
     ${host
@@ -157,7 +157,7 @@ export function renderLobbyCC(st, host) {
 export function renderOverCC(el, host) {
   const st = G.st, cc = st.cc, w = cc && cc.winner;
   if (!w) { el.hidden = true; return; }
-  const why = { out: 'Đối phương hết quân', stuck: 'Đối phương hết nước đi', draw: 'Đi ' + QUIET_LIMIT + ' nước liên tiếp không ai ăn quân' }[cc.why] || '';
+  const why = { out: 'Đối phương hết quân', stuck: 'Đối phương hết nước đi', lone: 'Mỗi bên chỉ còn 1 quân', draw: 'Đi ' + QUIET_LIMIT + ' nước liên tiếp không ai ăn quân' }[cc.why] || '';
   const total = [...st.players].sort((a, b) => b.wins - a.wins).map((p) => `<div class="srow"><span>${esc(p.name)}</span><b>🏆 ${p.wins}</b></div>`).join('');
   el.innerHTML = `<div class="modal">
     <div class="big">${w.cid ? '🏆' : '🤝'}</div><h2>${w.cid ? esc(w.name) + ' THẮNG!' : 'HÒA!'}</h2>

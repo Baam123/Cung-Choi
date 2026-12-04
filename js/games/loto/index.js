@@ -7,7 +7,7 @@ import { Say } from '../../core/speech.js';
 import { G } from '../../core/state.js';
 import { confetti, toast, vibrate } from '../../core/ui.js';
 import { $, LS, MAX_PLAYERS, esc, shuffle } from '../../core/util.js';
-import { genTickets, validClaim, validTicket } from './rules.js';
+import { findClaim, genTickets } from './rules.js';
 import { registerGame } from '../registry.js';
 
 export function hostDraw() {
@@ -35,22 +35,22 @@ export function setAuto(on) {
   if (on && G.st.phase === 'playing') scheduleAuto();
   broadcast();
 }
-export function hostClaim(cid, row, ticket, r) {
+/* Chủ phòng tự kiểm tra: chỉ xét các tờ do chính chủ phòng đã chia cho người đó (st.lt[cid]),
+   không tin hàng số do máy khách gửi lên. pref = { ti, r } là hàng người chơi định kinh (có thể bỏ trống). */
+export function hostClaim(cid, pref) {
   const st = G.st;
   if (st.phase !== 'playing') return;
   const p = st.players.find((x) => x.cid === cid);
   if (!p) return;
-  if (!validClaim(row, st.called)) {
+  const tickets = st.lt && st.lt[cid];
+  const f = findClaim(tickets, st.called, pref);
+  if (!f) {
     sendTo(cid, { t: 'toast', msg: 'Kinh nhầm rồi! Hàng đó có số chưa được hô.' });
     return;
   }
   p.wins++;
   st.phase = 'ended';
-  const sorted = [...row].sort((a, b) => a - b);
-  st.winner = { cid, name: p.name, row: sorted };
-  /* kèm cả tờ đã kinh (nếu hợp lệ và hàng khớp) để mọi người cùng xem */
-  if (validTicket(ticket) && Number.isInteger(r) && ticket[r] &&
-      ticket[r].filter((n) => n !== null).sort((a, b) => a - b).join() === sorted.join()) { st.winner.ticket = ticket; st.winner.r = r; }
+  st.winner = { cid, name: p.name, row: f.row.slice().sort((a, b) => a - b), ticket: tickets[f.ti], r: f.r };
   st.auto = false; clearTimeout(G.autoTimer);
   broadcast();
 }
@@ -120,24 +120,29 @@ export function tapCell(n, el) {
 export function pressKinh() {
   if (G.st.phase !== 'playing') return;
   const mk = new Set(G.my.marked);
-  let row = null, tk = null, ri = 0;
-  outer: for (const t of G.my.tickets) {
-    for (let k = 0; k < t.length; k++) {
-      const nums = t[k].filter((n) => n !== null);
-      if (nums.length === 5 && nums.every((n) => mk.has(n))) { row = nums; tk = t; ri = k; break outer; }
+  let pick = null;
+  outer: for (let ti = 0; ti < G.my.tickets.length; ti++) {
+    const t = G.my.tickets[ti];
+    for (let r = 0; r < t.length; r++) {
+      const nums = t[r].filter((n) => n !== null);
+      if (nums.length === 5 && nums.every((n) => mk.has(n))) { pick = { ti, r }; break outer; }
     }
   }
-  if (!row) { toast('Chưa có hàng nào đủ 5 số đã dò'); vibrate(60); Snd.sfx('err'); return; }
-  if (G.role === 'host') hostClaim(G.cid, row, tk, ri);
-  else if (G.hostConn && G.hostConn.open) G.hostConn.send({ t: 'kinh', cid: G.cid, row, ticket: tk, r: ri });
+  if (!pick) { toast('Chưa có hàng nào đủ 5 số đã dò'); vibrate(60); Snd.sfx('err'); return; }
+  if (G.role === 'host') hostClaim(G.cid, pick);
+  else if (G.hostConn && G.hostConn.open) G.hostConn.send({ t: 'kinh', ti: pick.ti, r: pick.r });
   else toast('Đang mất kết nối, thử lại sau giây lát');
 }
 
 /* ---- phần Lô tô nối vào khuôn chung ---- */
 export function lotoOnState(st) {
   if (st.phase !== 'lobby') {
-    if (G.my.round !== st.round || G.my.code !== G.code || !G.my.tickets.length) {
-      G.my = { round: st.round, code: G.code, tickets: genTickets(st.tickets), marked: [] };
+    const mine = (st.lt && st.lt[G.cid]) || null;               // tờ do chủ phòng chia (chủ phòng tự kiểm tra khi kinh)
+    if (G.my.round !== st.round || G.my.code !== G.code) {
+      G.my = { round: st.round, code: G.code, tickets: mine || [], marked: [] };
+      saveMy();
+    } else if (mine && JSON.stringify(mine) !== JSON.stringify(G.my.tickets)) {
+      G.my.tickets = mine;                                      // giữ nguyên các số đã dò
       saveMy();
     }
   }
@@ -212,13 +217,26 @@ export function renderOverLoto(el, host) {
 export function hostStartLoto() {
   const st = G.st;
   st.round++; st.phase = 'playing'; st.called = []; st.last = null; st.winner = null; st.auto = false;
+  st.lt = {};                                                   // chủ phòng chia tờ cho từng người (kể cả người đang offline)
+  st.players.forEach((p) => { st.lt[p.cid] = genTickets(st.tickets); });
   G.deck = shuffle(Array.from({ length: 90 }, (_, i) => i + 1));
   clearTimeout(G.autoTimer); G.dismissed = 0;
   broadcast();
 }
+/* Người vào giữa ván: chia tờ cho họ (người cũ vào lại thì giữ nguyên tờ đã có) */
+export function lotoOnJoined(cid) {
+  const st = G.st;
+  if (st.phase !== 'playing') return;
+  st.lt = st.lt || {};
+  if (!st.lt[cid]) { st.lt[cid] = genTickets(st.tickets); broadcast(); }
+}
 export function lotoResume() {
   const calledSet = new Set(G.st.called);
   G.deck = shuffle(Array.from({ length: 90 }, (_, i) => i + 1).filter((n) => !calledSet.has(n)));
+  if (G.st.phase === 'playing') {                               // phòng lưu từ bản cũ chưa có tờ do chủ phòng chia
+    G.st.lt = G.st.lt || {};
+    G.st.players.forEach((p) => { if (!G.st.lt[p.cid]) G.st.lt[p.cid] = genTickets(G.st.tickets); });
+  }
   if (G.st.auto && G.st.phase === 'playing') scheduleAuto();
 }
 export function lotoResetLocal() {
@@ -232,10 +250,10 @@ registerGame({
   createHint: 'Bạn làm chủ phòng: điện thoại của bạn sẽ hô số. Gửi mã phòng cho người chơi cùng.',
   maxPlayers: MAX_PLAYERS, joinMidGame: true, kickMidGame: true, panel: '#rGame',
   quietActs: ['kinh', 'draw'],
-  hostStart: hostStartLoto, onResume: lotoResume, resetLocal: lotoResetLocal, onState: lotoOnState,
+  hostStart: hostStartLoto, onResume: lotoResume, onPlayerJoined: lotoOnJoined, resetLocal: lotoResetLocal, onState: lotoOnState,
   renderLobby: renderLobbyLoto, renderGame: renderGameLoto, renderOver: renderOverLoto,
   renderBar(bar) { bar.innerHTML = '<button class="kinh" data-act="kinh">KINH!</button>'; },
-  hostMessage(cid, m) { if (m.t === 'kinh') { hostClaim(cid, m.row, m.ticket, m.r); return true; } return false; },
+  hostMessage(cid, m) { if (m.t === 'kinh') { hostClaim(cid, { ti: m.ti, r: m.r }); return true; } return false; },
   onTap(e) {
     const cell = e.target.closest('.cell[data-n]');
     if (cell) { tapCell(+cell.dataset.n, cell); return true; }

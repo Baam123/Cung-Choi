@@ -4,7 +4,8 @@
      - Mỗi lượt đi một quân, một bước sang điểm trống kề bên theo đường kẻ.
      - VÂY (gánh): đi quân sao cho một quân địch nằm giữa hai quân của mình trên một đường thẳng -> ăn quân địch đó.
      - CHẶT: đi quân vào điểm nằm giữa hai quân địch trên một đường thẳng -> ăn cả hai quân địch đó.
-     - Thắng khi địch hết quân hoặc không còn nước đi. 60 nước liên tiếp không ai ăn quân thì hòa. */
+     - Thắng khi địch hết quân hoặc không còn nước đi.
+     - Hòa khi mỗi bên chỉ còn đúng 1 quân, hoặc 60 nước liên tiếp không ai ăn quân. */
 export const N = 5, SIZE = 25, QUIET_LIMIT = 60;
 export const rc = (i) => [Math.floor(i / N), i % N];
 const idx = (r, c) => r * N + c;
@@ -50,10 +51,13 @@ export function applyMove(cells, seat, from, to) {
   caps.forEach((i) => { cells[i] = null; });
   return [...caps];
 }
-/* Sau nước đi của seat: ván xong chưa? trả về null | { winner: seat|null, why: 'out'|'stuck'|'draw' } */
+/* Mỗi bên chỉ còn đúng 1 quân: coi như hòa (không ai ăn nổi ai) */
+export const isLone = (cells) => count(cells, 0) === 1 && count(cells, 1) === 1;
+/* Sau nước đi của seat: ván xong chưa? trả về null | { winner: seat|null, why: 'out'|'stuck'|'lone'|'draw' } */
 export function outcome(cells, seat, quiet) {
   const opp = 1 - seat;
   if (count(cells, opp) === 0) return { winner: seat, why: 'out' };
+  if (isLone(cells)) return { winner: null, why: 'lone' };
   if (!hasMove(cells, opp)) return { winner: seat, why: 'stuck' };
   if (quiet >= QUIET_LIMIT) return { winner: null, why: 'draw' };
   return null;

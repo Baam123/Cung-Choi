@@ -50,6 +50,22 @@ export function validClaim(row, calledList) {
   return Array.isArray(row) && row.length === 5 && new Set(row).size === 5 &&
     row.every((n) => Number.isInteger(n) && n >= 1 && n <= 90 && called.has(n));
 }
+/* Chủ phòng kiểm tra kinh: tìm hàng đã đủ 5 số đã hô trong bộ tờ chủ phòng đã chia cho người đó.
+   pref = { ti, r } (tờ thứ ti, hàng r) được ưu tiên nếu hợp lệ; không thì lấy hàng đủ đầu tiên.
+   Trả về { ti, r, row } hoặc null (kinh nhầm). Không bao giờ nhận hàng số do máy khách tự đưa lên. */
+export function findClaim(tickets, calledList, pref) {
+  if (!Array.isArray(tickets)) return null;
+  const called = new Set(calledList);
+  const full = (ti, r) => {
+    const t = tickets[ti];
+    if (!Array.isArray(t) || !Array.isArray(t[r])) return null;
+    const row = t[r].filter((n) => n !== null);
+    return row.length === 5 && row.every((n) => called.has(n)) ? { ti, r, row } : null;
+  };
+  if (pref && Number.isInteger(pref.ti) && Number.isInteger(pref.r)) { const f = full(pref.ti, pref.r); if (f) return f; }
+  for (let ti = 0; ti < tickets.length; ti++) for (let r = 0; r < 3; r++) { const f = full(ti, r); if (f) return f; }
+  return null;
+}
 /* Tờ gửi kèm khi kinh để mọi người xem: 3 hàng x 9 ô, ô trống là null, mỗi hàng đúng 5 số, không trùng số. */
 export function validTicket(t) {
   if (!Array.isArray(t) || t.length !== 3) return false;

@@ -41,7 +41,6 @@ export function leaveRoom(silent) {
   } else {
     LS.del('bc_guest');
   }
-  setTimeout(() => {}, 0);
   resetNet();
   G.role = null; G.code = ''; G.st = freshState(); G.pin = ''; G.banned = new Set(); G.presence = null;
   resetGames(); G.dismissed = 0;
