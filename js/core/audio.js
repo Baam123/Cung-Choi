@@ -10,6 +10,9 @@ export const rnd = (a, b) => a + Math.random() * (b - a);
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const TRACK_INFO = { jazz: 'Casino Jazz', lofi: 'Lofi Đêm', synth: 'Neon Synth', xuan: 'Hội Xuân' };
 export const THEME_TRACK = { casino: 'jazz', neon: 'synth', giay: 'xuan', dem: 'lofi' };
+export const FILE_TRACK = 'jazz';                  // bản nhạc (giao diện VIP) sẽ phát file mp3 thay cho nhạc tự sinh
+export const FILE_URL = 'audio/vip.mp3';           // đường dẫn file mp3, tính từ index.html
+export const FILE_GAIN = 0.6;                      // độ to của file mp3 so với nhạc tự sinh (chỉnh nếu thấy to/nhỏ quá)
 export const DUCKS = { win: 1.8, kinh: 1.0, chat: 1.0, other: 1.0 };      // hiệu ứng nào làm nhạc nền nhỏ lại một lúc
 export const QUAL = { maj7: [0, 4, 7, 11], dom7: [0, 4, 7, 10], min7: [0, 3, 7, 10], maj: [0, 4, 7], min: [0, 3, 7] };
 export const EXT = { maj7: [0, 2, 4, 7, 9, 11], dom7: [0, 2, 4, 7, 9, 10], min7: [0, 2, 3, 7, 9, 10] };
@@ -286,18 +289,26 @@ export function makeEngine(ctx, dest) {
       c.step++; c.t += sec;
     }
   }
+  // nhạc nền từ file mp3: đi qua cùng bộ trộn nên vẫn nghe theo thanh âm lượng và tự nhỏ lại khi có hiệu ứng
+  let fileBus = null;
+  function attachFile(el) {
+    if (fileBus) return;                              // createMediaElementSource chỉ được gọi một lần cho mỗi thẻ audio
+    const src = ctx.createMediaElementSource(el);
+    fileBus = ctx.createGain(); fileBus.gain.value = FILE_GAIN;
+    src.connect(fileBus); fileBus.connect(musMaster);
+  }
   function setVol(s, m) {
     musVol = m;
     const t = ctx.currentTime;
     sfxBus.gain.cancelScheduledValues(t); sfxBus.gain.setValueAtTime(curve(s), t);
     musMaster.gain.cancelScheduledValues(t); musMaster.gain.setValueAtTime(curve(m) * 0.8, t);
   }
-  return { sfx, startTrack, stopTrack, schedule, setVol, sfxNames: Object.keys(SFX), trackNames: Object.keys(TRACKS) };
+  return { sfx, startTrack, stopTrack, schedule, setVol, attachFile, sfxNames: Object.keys(SFX), trackNames: Object.keys(TRACKS) };
 }
 
 // Bộ phát thật trong trình duyệt: tạo khi người dùng chạm lần đầu, tự tạm dừng khi ẩn app
 export const Snd = {
-  ctx: null, eng: null, analyser: null, timer: null, cur: null, unlocked: false, log: [],
+  ctx: null, eng: null, analyser: null, timer: null, cur: null, unlocked: false, log: [], file: null, fileOn: false, fileBad: false,
   ensure() {
     if (this.eng) return this.eng;
     const C = window.AudioContext || window.webkitAudioContext;
@@ -336,15 +347,37 @@ export const Snd = {
     if (!want) { this.stopMusic(); return; }
     const e = this.ensure(); if (!e) return;
     const name = G.set.track === 'auto' ? (THEME_TRACK[document.documentElement.getAttribute('data-theme')] || 'jazz') : G.set.track;
-    if (this.cur === name && this.timer) return;
+    const useFile = name === FILE_TRACK && !this.fileBad;
+    if (this.cur === name && (this.timer || this.fileOn)) return;
     this.stopMusic();
     try { if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (er) { }
+    if (useFile) { this.cur = name; this.startFile(e); return; }
     e.startTrack(name, this.ctx.currentTime + 0.15);
     this.cur = name;
     e.schedule(this.ctx.currentTime + 0.8);
     this.timer = setInterval(() => e.schedule(this.ctx.currentTime + 0.8), 150);
   },
+  startFile(e) {
+    if (!this.file) {
+      const a = new Audio(FILE_URL);
+      a.loop = true; a.preload = 'auto';
+      a.addEventListener('error', () => {            // thiếu file hoặc tải lỗi: quay về nhạc tự sinh
+        this.fileBad = true;
+        if (this.fileOn) { this.fileOn = false; this.cur = null; this.musicSync(); }
+      });
+      this.file = a;
+    }
+    try { e.attachFile(this.file); } catch (er) { this.fileBad = true; this.cur = null; this.musicSync(); return; }
+    this.fileOn = true;
+    const p = this.file.play(); if (p && p.catch) p.catch(() => { });
+  },
+  stopFile() {
+    if (!this.fileOn) return;
+    this.fileOn = false;
+    try { this.file.pause(); } catch (er) { }       // giữ nguyên vị trí, bật lại sẽ phát tiếp
+  },
   stopMusic() {
+    this.stopFile();
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
     if (this.eng && this.cur) this.eng.stopTrack(this.ctx.currentTime);
     this.cur = null;
