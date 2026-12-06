@@ -69,6 +69,8 @@ h1{margin:0;font:900 30px/1.1 Georgia,"Times New Roman",serif;letter-spacing:.14
   background:var(--game-bg);border:1px solid var(--line)}
 .game .ico{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:28px;
   background:var(--ico-bg);border:1px solid var(--ico-line)}
+.game .ico.gi{width:62px;height:62px;border:0;background:none;border-radius:16px;box-shadow:0 4px 12px var(--shadow2)}
+.game .ico.gi svg{display:block;width:100%;height:100%}
 .game h3{margin:0 0 2px;font:800 18px Georgia,serif;color:var(--gold)}
 .game p{margin:0;color:var(--mute);font-size:13px}
 .game .grow{flex:1;min-width:0}

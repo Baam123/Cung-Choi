@@ -326,3 +326,16 @@ html[data-anim=off] .cvpc.gh{display:none}
 .cvbtns{display:flex;gap:8px;justify-content:center;margin:4px 0}
 .cvbtns .btn,.cvbtns .ghostbtn{flex:1;padding:10px 6px;font-size:14px}
 .cvbtns .warn{border-color:#ff6b7a;color:#ff9aa5}
+
+/* ===== Cá ngựa: gọn để thấy cả bàn, xúc xắc và nút tung trong một màn hình, không phải cuộn ===== */
+#s-room:has(#rLD:not([hidden])) #rPlayers{display:none}                       /* thanh bên dưới đã có tên + số ngựa về đích */
+body:has(#rLD:not([hidden])) #app{padding-bottom:calc(8px + env(safe-area-inset-bottom))}   /* chỗ cho thanh nút đã được chừa riêng */
+#rLD .ldstrips{gap:4px;margin:2px 0 4px}
+#rLD .ldst{padding:4px 10px;font-size:12px}
+#rLD .ldb{margin:4px auto}
+#rLD .ldfelt{flex-direction:row;justify-content:center;gap:12px;padding:8px 12px;margin:6px 0}
+#rLD .ldfelt .lddice{flex:none;gap:8px}
+#rLD .ldfelt .lddie{width:42px;height:42px;padding:6px;border-radius:10px}
+#rLD .ldfelt .lddie i{width:8px;height:8px}
+#rLD .ldfelt .lddie.q{font-size:22px}
+#rLD .ldfelt .who{flex:1;min-width:0;text-align:left;font-size:13px;line-height:1.3}

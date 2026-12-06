@@ -13,6 +13,7 @@ import { Snd, makeEngine } from './core/audio.js';
 import { hostLocal, isBot } from './core/bots.js';
 import { guestConnect } from './core/guest.js';
 import { broadcast, hostCreate, hostKick, pressReact, startRound } from './core/host.js';
+import { gameIcon } from './core/icons.js';
 import { initInstall, promptInstall } from './core/install.js';
 import { renderActionBar, renderOver, setGame } from './core/room.js';
 import { ensureName, fresh, leaveRoom, newSession, refreshResume, resetNet, shareRoom } from './core/session.js';
@@ -31,7 +32,7 @@ import { analyze, beats, comboName, instantWin } from './games/tienlen/rules.js'
 const quiet = (act) => act === 'react' || Object.values(GAMES).some((g) => (g.quietActs || []).includes(act));
 function renderHome() {
   $('#gameList').innerHTML = Object.values(GAMES).map((g) =>
-    `<article class="game"><div class="ico">${g.icon}</div><div class="grow"><h3>${esc(g.cardTitle)}</h3><p>${esc(g.blurb)}</p></div><button class="btn" data-act="${g.id}">CHƠI</button></article>`).join('');
+    `<article class="game"><div class="ico${gameIcon(g.id) ? ' gi' : ''}">${gameIcon(g.id) || g.icon}</div><div class="grow"><h3>${esc(g.cardTitle)}</h3><p>${esc(g.blurb)}</p></div><button class="btn" data-act="${g.id}">CHƠI</button></article>`).join('');
 }
 renderHome();
 document.addEventListener('click', (e) => {
