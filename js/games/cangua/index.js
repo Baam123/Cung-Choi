@@ -10,7 +10,7 @@ import { confetti, toast, vibrate } from '../../core/ui.js';
 import { $, esc } from '../../core/util.js';
 import { registerGame } from '../registry.js';
 import { chooseMove } from './bot.js';
-import { applyMove, cellOf, clonePos, isSpecial, laneCell, legalMoves, newGame, pathOf, RING, rollDice, isWin } from './rules.js';
+import { applyMove, cellOf, clonePos, isSpecial, LANE0, laneCell, legalMoves, newGame, pathOf, PER_SEAT, RING, rollDice, isWin } from './rules.js';
 
 const ROLL_MS = 1000, STEP_MS = 150, TAIL = 350, KICK_EXTRA = 350;   // xúc xắc lắc, mỗi ô ngựa đi, chờ thêm cuối nước, chờ thêm khi đá quân
 const SEAT = [
@@ -19,6 +19,7 @@ const SEAT = [
   { n: 'Xanh dương', c: '#2b78c2', l: '#b3d8f7', d: '#16487a' },
   { n: 'Xanh lá', c: '#2fa66a', l: '#b0ebcd', d: '#17683f' },
 ];
+const LD_V = 2;                       // đời bàn: 2 = vòng 56 ô + luật chặn (ván lưu từ bản 52 ô không dùng lại được)
 const PREF = [0, 2, 1, 3];            // người thật ngồi ghế nào trước: 2 người thì ngồi đối diện nhau
 
 /* ---------- chủ phòng ---------- */
@@ -33,7 +34,7 @@ export function hostStartLD() {
   clearTimeout(G.ldTimer); G.ldBusy = 0;
   st.round++; st.phase = 'playing'; st.winner = null; G.dismissed = 0;
   const turn = (st.round - 1) % 4;
-  st.ld = { seats, pos: newGame(), turn, stage: 'roll', dice: null, rolls: 0, special: false, moves: 0, last: null, anim: null, over: false, winSeat: null, winner: null, note: 'Ván mới! ' + pname(seats[turn]) + ' tung trước' };
+  st.ld = { v: LD_V, seats, pos: newGame(), turn, stage: 'roll', dice: null, rolls: 0, special: false, moves: 0, last: null, anim: null, over: false, winSeat: null, winner: null, note: 'Ván mới! ' + pname(seats[turn]) + ' tung trước' };
   broadcast();
 }
 const rollText = (ld, cid) => pname(cid) + ' tung ' + ld.dice[0] + ' + ' + ld.dice[1] + ' = ' + (ld.dice[0] + ld.dice[1]);
@@ -55,7 +56,7 @@ function ldResolve() {                                  // xúc xắc đã lắc
   const st = G.st, ld = st.ld;
   if (!ld || st.phase !== 'playing' || ld.over || ld.stage !== 'rolling') return;
   const ms = legalMoves(ld.pos, ld.turn, ld.dice);
-  if (!ms.length) { ld.note += ' — không đi được'; ldEndRoll(); return; }
+  if (!ms.length) { ld.note += ms.blocked.length ? ' — ngựa bị chặn, không đi được' : ' — không đi được'; ldEndRoll(); return; }
   if (ms.length === 1) { ldApply(ld.turn, ms[0]); return; }          // chỉ có một cách đi thì đi luôn
   ld.stage = 'move';
   broadcast();
@@ -95,7 +96,7 @@ export function hostLDMove(cid, h, force) {
   if (!Number.isInteger(h) || h < 0 || h > 3) return false;
   const ms = legalMoves(ld.pos, seat, ld.dice);
   const mv = ms.find((m) => m.h === h) || (ld.pos[seat][h] < 0 ? ms.find((m) => m.kind === 'exit') : null);   // chạm ngựa nào trong chuồng cũng là ra quân
-  if (!mv) { toastTo(cid, 'Ngựa này không đi được'); return false; }
+  if (!mv) { toastTo(cid, ms.blocked.includes(h) ? 'Ngựa này đang bị chặn' : 'Ngựa này không đi được'); return false; }
   ldApply(seat, mv);
   return true;
 }
@@ -110,6 +111,7 @@ export function ldFinish() {
 }
 export function ldOnResume() {
   const st = G.st, ld = st.ld;
+  if (ld && ld.v !== LD_V) { clearTimeout(G.ldTimer); st.ld = null; st.phase = 'lobby'; return; }   // ván cũ của bản bàn 52 ô: bỏ, về phòng chờ
   if (!ld || st.phase !== 'playing') return;
   if (ld.over) ldFinish(); else if (ld.stage === 'rolling') ldResolve();
 }
@@ -216,14 +218,9 @@ function boardSvg(m) {
     o.push(`<rect x="${Math.min(i[1], j[1])}" y="${Math.min(i[0], j[0])}" width="4" height="4" rx=".6" fill="${SEAT[s].l}" opacity=".55"/>`);
     for (let h = 0; h < 4; h++) { const [y, x] = slotXY(s, h, m); o.push(`<circle cx="${x}" cy="${y}" r=".66" fill="#0003" stroke="#fff8" stroke-width=".07"/>`); }
   }
-  o.push('<rect x="6" y="6" width="3" height="3" fill="#0006"/>');          // khối giữa: 4 tam giác, mỗi màu hướng về đường đích của mình
-  for (let s = 0; s < 4; s++) {
-    const pts = [[9, 6], [9, 9], [7.5, 7.5]].map(([y, x]) => rot(y, x, m - s)).map(([y, x]) => x + ',' + y).join(' ');
-    o.push(`<polygon points="${pts}" fill="${SEAT[s].c}" opacity=".9"/>`);
-  }
   RING.forEach(([r, c], i) => {
-    const [y, x] = cellXY(r, c, m), start = i % 13 === 0;
-    o.push(`<rect x="${(x - 0.46).toFixed(2)}" y="${(y - 0.46).toFixed(2)}" width=".92" height=".92" rx=".16" fill="${start ? SEAT[i / 13].c : '#f4ecd6'}" stroke="${start ? '#fff' : '#0003'}" stroke-width="${start ? '.1' : '.05'}"/>`);
+    const [y, x] = cellXY(r, c, m), start = i % PER_SEAT === 0;
+    o.push(`<rect x="${(x - 0.46).toFixed(2)}" y="${(y - 0.46).toFixed(2)}" width=".92" height=".92" rx=".16" fill="${start ? SEAT[i / PER_SEAT].c : '#f4ecd6'}" stroke="${start ? '#fff' : '#0003'}" stroke-width="${start ? '.1' : '.05'}"/>`);
     if (start) o.push(`<text x="${x}" y="${(y + 0.2).toFixed(2)}" text-anchor="middle" font-size=".62" fill="#fff" font-weight="800">★</text>`);
   });
   for (let s = 0; s < 4; s++) {
@@ -232,6 +229,11 @@ function boardSvg(m) {
       o.push(`<rect x="${(x - 0.46).toFixed(2)}" y="${(y - 0.46).toFixed(2)}" width=".92" height=".92" rx=".16" fill="${SEAT[s].l}" stroke="${SEAT[s].c}" stroke-width=".08"/>`);
       o.push(`<text x="${x}" y="${(y + 0.21).toFixed(2)}" text-anchor="middle" font-size=".64" fill="${SEAT[s].d}" font-weight="800">${j}</text>`);
     }
+  }
+  o.push('<rect x="7.04" y="7.04" width=".92" height=".92" rx=".16" fill="#0007"/>');      // ô chính giữa: trang trí, 4 tam giác nhỏ hướng về đường đích của từng màu
+  for (let s = 0; s < 4; s++) {
+    const pts = [[7.9, 7.1], [7.9, 7.9], [7.5, 7.5]].map(([y, x]) => rot(y, x, m - s)).map(([y, x]) => x.toFixed(2) + ',' + y.toFixed(2)).join(' ');
+    o.push(`<polygon points="${pts}" fill="${SEAT[s].c}"/>`);
   }
   return `<svg viewBox="0 0 15 15" preserveAspectRatio="none" aria-hidden="true">${o.join('')}</svg>`;
 }
@@ -269,6 +271,7 @@ export function renderLD() {
   const view = G.ldView, playing = st.phase === 'playing' && !ld.over;
   const myMove = playing && !view && ld.stage === 'move' && ld.seats[ld.turn] === G.cid;
   const moves = myMove ? legalMoves(ld.pos, me, ld.dice) : [];
+  const blk = new Set(myMove ? moves.blocked : []);                          // ngựa của mình đang bị ngựa đối thủ chặn đường với lần tung này
   const can = new Set();
   moves.forEach((m) => { if (m.kind === 'exit') ld.pos[me].forEach((p, h) => { if (p < 0) can.add(h); }); else can.add(m.h); });
   const pos = viewPos(ld);
@@ -278,6 +281,7 @@ export function renderLD() {
     el.style.left = pc(x); el.style.top = pc(y);
     el.classList.toggle('base', pos[s][h] < 0);
     el.classList.toggle('can', s === me && can.has(h));
+    el.classList.toggle('blk', s === me && blk.has(h));
     el.classList.toggle('mv', !!view && view.s === s && view.h === h);
     el.classList.toggle('last', !view && !!ld.last && ld.last.s === s && ld.last.h === h && pos[s][h] >= 0);
   }
@@ -287,7 +291,7 @@ export function renderLD() {
     return `<button class="ldg${kick ? ' kick' : ''}" data-h="${m.h}" style="left:${pc(x)};top:${pc(y)}" aria-label="Đi tới đây"></button>`;
   }).join('');
   $('#ldStrips').innerHTML = ld.seats.map((cid, s) => {
-    const p = playerOf(st, cid), inLane = ld.pos[s].filter((q) => q >= 52).length;
+    const p = playerOf(st, cid), inLane = ld.pos[s].filter((q) => q >= LANE0).length;
     return `<div class="oqs ldst${playing && ld.turn === s ? ' turn' : ''}${p.online ? '' : ' off'}"><b><i class="lddot" style="background:${SEAT[s].c}"></i>${p.bot ? '🤖 ' : ''}${esc(p.name)}${s === me ? ' (bạn)' : ''}</b><span class="sc">🏁 ${inLane}/4</span></div>`;
   }).join('');
   const d = ld.dice, waiting = ld.stage === 'roll';
@@ -307,8 +311,9 @@ export function renderLDBar(bar) {
   if (ld.stage === 'rolling') { bar.innerHTML = hint('Đang tung xúc xắc…'); return; }
   if (mine && ld.stage === 'roll') { bar.innerHTML = `<button class="btn big" data-act="ldroll">🎲 TUNG XÚC XẮC${ld.special ? ' TIẾP' : ''}</button>`; return; }
   if (mine && ld.stage === 'move') {
-    const ex = legalMoves(ld.pos, ld.turn, ld.dice).some((m) => m.kind === 'exit');
-    bar.innerHTML = hint(ex ? 'Chạm ngựa có viền sáng để đi, hoặc chạm ngựa trong chuồng để ra quân' : 'Chạm ngựa có viền sáng (hoặc chấm vàng) để đi');
+    const lm = legalMoves(ld.pos, ld.turn, ld.dice), ex = lm.some((m) => m.kind === 'exit');
+    bar.innerHTML = hint((ex ? 'Chạm ngựa có viền sáng để đi, hoặc chạm ngựa trong chuồng để ra quân' : 'Chạm ngựa có viền sáng (hoặc chấm vàng) để đi')
+      + (lm.blocked.length ? '<br>⛔ Ngựa bị chặn phải chờ con chắn đường đi tiếp, hoặc tung đúng số để đá (nếu là ngựa đối thủ)' : ''));
     return;
   }
   bar.innerHTML = hint('Chờ ' + esc(p.name) + (ld.stage === 'move' ? ' chọn ngựa…' : ' tung xúc xắc…'))
@@ -322,7 +327,8 @@ export function renderLobbyLD(st, host) {
         <li>Mỗi lượt tung <b>2 xúc xắc</b>, cộng lại rồi đi <b>một ngựa</b> theo chiều ngược kim đồng hồ.</li>
         <li><b>Số đặc biệt</b> là hai xúc xắc giống nhau (1-1, 2-2…) hoặc 1-6. Tung ra số đặc biệt thì được <b>tung tiếp</b>, kể cả khi không đi được.</li>
         <li><b>Ra quân</b> chỉ khi tung số đặc biệt: ngựa được đặt ra ô xuất phát (có ★) và đứng yên ở đó, lần tung tiếp theo mới đi. Chưa tung được số đặc biệt thì chưa ra quân được.</li>
-        <li>Đi tới ô có ngựa màu khác thì <b>đá nó về chuồng</b> (không có ô an toàn). Ngựa cùng màu <b>không được chung ô</b> nhưng được nhảy qua nhau.</li>
+        <li>Vòng đua có <b>56 ô</b>. Đi tới đúng ô có ngựa màu khác thì <b>đá nó về chuồng</b> (không có ô an toàn).</li>
+        <li><b>Không được nhảy ngựa</b>, dù cùng màu hay khác màu. Ngựa nào nằm giữa đường là <b>chặn</b>: ngựa phía sau chỉ đi được tới sát nó, hoặc tung <b>đúng số ô</b> để đá nếu nó là ngựa màu khác. Còn không thì ngựa bị chặn phải <b>chờ</b> con chắn đường đi tiếp. Ngựa cùng màu cũng <b>không được chung ô</b>.</li>
         <li>Đường vào đích có 6 ô (số 1 đến 6). Ngựa chỉ vào tới <b>ô sâu nhất còn trống</b>: tổng xúc xắc nhỏ hơn số ô còn lại thì đi đúng số đó, bằng đúng thì vào thẳng ô sâu nhất. Tổng lớn hơn thì ngựa <b>đứng yên</b> (phải đi ngựa khác), trừ khi là số đặc biệt thì được lên đúng <b>1 ô</b>.</li>
         <li>Thắng khi xếp kín 4 ô sâu nhất của đường đích (6, 5, 4, 3). Ván kết thúc ngay khi có người thắng.</li>
       </ol></details>
@@ -366,8 +372,9 @@ registerGame({
   onTap(e) {
     const st = G.st, ld = st.ld;
     if (st.game !== 'cangua' || !ld) return false;
-    const el = e.target.closest('#ldBoard .ldg[data-h], #ldBoard .ldp.can');
+    const el = e.target.closest('#ldBoard .ldg[data-h], #ldBoard .ldp.can, #ldBoard .ldp.blk');
     if (!el) return false;
+    if (el.classList.contains('blk')) { toast('Ngựa này bị chắn đường, không nhảy qua được: chờ con chắn đi tiếp, hoặc tung đúng số để đá nếu là ngựa đối thủ'); return true; }
     ldDo({ t: 'ldmove', h: +el.dataset.h });
     return true;
   },

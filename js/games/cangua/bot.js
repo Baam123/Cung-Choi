@@ -2,16 +2,24 @@
    'easy'   — 35% chọn bừa, còn lại ưu tiên đá quân, ra quân, đi xa.
    'normal' — chấm điểm từng nước: tiến xa, đá được ngựa đối thủ, vào đường đích an toàn,
               trừ điểm nếu ngựa vừa đi có thể bị đá (tính xác suất theo tổng hai xúc xắc),
-              cộng điểm nếu nước đi giúp ngựa thoát khỏi chỗ đang bị đe doạ. */
+              cộng điểm nếu nước đi giúp ngựa thoát khỏi chỗ đang bị đe doạ.
+   Không ai được nhảy ngựa: ngựa nào (kể cả cùng màu với kẻ đuổi) nằm giữa đường thì chặn, kẻ đuổi phía sau không thể đá qua nó. */
 import { applyMove, clonePos, GOAL, isWin, LANE0, legalMoves, RING_LEN, ringIndex, SEATS } from './rules.js';
 
 const P_SUM = (s) => (s < 2 || s > 12 ? 0 : (6 - Math.abs(s - 7)) / 36);   // xác suất hai xúc xắc cộng ra s
 const P_SPECIAL = 8 / 36;                                                    // xác suất ra số đặc biệt (để ra quân)
 
+/* ô vòng nào có ngựa của ghế nào: mảng 56 phần tử, mỗi phần tử là bitmask ghế (bit s = có ngựa ghế s) */
+function occupancy(pos) {
+  const o = new Array(RING_LEN).fill(0);
+  for (let s = 0; s < SEATS; s++) for (let h = 0; h < 4; h++) { const q = pos[s][h]; if (q >= 0 && q < RING_LEN) o[ringIndex(s, q)] |= 1 << s; }
+  return o;
+}
+
 /* Khả năng ngựa của ghế seat đứng ở vị trí p (trên vòng) bị đá ở lượt tới của đối thủ */
 export function risk(pos, seat, p) {
   if (p < 0 || p >= RING_LEN) return 0;
-  const r = ringIndex(seat, p);
+  const r = ringIndex(seat, p), occ = occupancy(pos);
   let miss = 1;
   for (let s = 0; s < SEATS; s++) {
     if (s === seat) continue;
@@ -21,7 +29,10 @@ export function risk(pos, seat, p) {
       if (q < 0) { stable = true; continue; }
       if (q >= RING_LEN) continue;
       const d = (r - ringIndex(s, q) + RING_LEN) % RING_LEN;
-      if (d >= 2 && d <= 12 && q + d < RING_LEN) miss *= 1 - P_SUM(d);
+      if (d < 2 || d > 12 || q + d >= RING_LEN) continue;
+      let blocked = false;                                                      // có ngựa nào (bất kỳ màu) nằm giữa đường?
+      for (let k = 1; k < d && !blocked; k++) if (occ[(ringIndex(s, q) + k) % RING_LEN]) blocked = true;
+      if (!blocked) miss *= 1 - P_SUM(d);
     }
     if (stable && r === ringIndex(s, 0)) miss *= 1 - P_SPECIAL;               // đối thủ ra quân đúng ô này
   }
