@@ -30,9 +30,20 @@ import { analyze, beats, comboName, instantWin } from './games/tienlen/rules.js'
 /* Các trò: thứ tự import ở đây cũng là thứ tự hiện trên trang chính */
 
 const quiet = (act) => act === 'react' || Object.values(GAMES).some((g) => (g.quietActs || []).includes(act));
+/* Logo mỗi trò: mặc định là logo vẽ sẵn (core/icons.js). Nếu trong thư mục logo/ có file ảnh tên <mã trò>.png
+   (loto, baucua, oanquan, cochat, cangua, covua, tienlen, xidach, poker) thì tự dùng ảnh đó thay cho logo vẽ sẵn. */
 function renderHome() {
   $('#gameList').innerHTML = Object.values(GAMES).map((g) =>
-    `<article class="game"><div class="ico${gameIcon(g.id) ? ' gi' : ''}">${gameIcon(g.id) || g.icon}</div><div class="grow"><h3>${esc(g.cardTitle)}</h3><p>${esc(g.blurb)}</p></div><button class="btn" data-act="${g.id}">CHƠI</button></article>`).join('');
+    `<article class="game"><div class="ico${gameIcon(g.id) ? ' gi' : ''}" data-ico="${g.id}">${gameIcon(g.id) || g.icon}</div><div class="grow"><h3>${esc(g.cardTitle)}</h3><p>${esc(g.blurb)}</p></div><button class="btn" data-act="${g.id}">CHƠI</button></article>`).join('');
+  for (const g of Object.values(GAMES)) {
+    const im = new Image();
+    im.alt = ''; im.decoding = 'async';
+    im.onload = () => {
+      const box = document.querySelector(`#gameList [data-ico="${g.id}"]`);
+      if (box) { box.classList.add('gi'); box.replaceChildren(im); }
+    };
+    im.src = `logo/${g.id}.png`;                       // chưa có file thì không sao, giữ logo vẽ sẵn
+  }
 }
 renderHome();
 document.addEventListener('click', (e) => {
