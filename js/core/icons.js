@@ -76,6 +76,15 @@ const ICONS = {
      <path d="M30 4.6h4v3.8h3.8v4H34V17h-4v-4.6h-3.8v-4H30Z" fill="${CREAM}" ${OUT}/>
      <rect x="15.5" y="49.5" width="33" height="8" rx="3.6" fill="${CREAM}" ${OUT}/>`),
 
+  /* Bi-a: bi số 8 và bi cái */
+  bida: () => tile('#b4652b',
+    `<circle cx="27" cy="29" r="19" fill="#1d1d22" ${OUT}/>
+     <circle cx="27" cy="29" r="8.8" fill="${CREAM}" stroke="${INK}" stroke-width="1.8"/>
+     ${num(27, 34.6, 14, INK, '8')}
+     <ellipse cx="19.4" cy="19.6" rx="4.8" ry="3" transform="rotate(-35 19.4 19.6)" fill="#fff" opacity=".5"/>
+     <circle cx="46.5" cy="46.5" r="11.5" fill="${CREAM}" ${OUT}/>
+     <ellipse cx="42.6" cy="42.2" rx="3.2" ry="2" transform="rotate(-35 42.6 42.2)" fill="#fff" opacity=".95"/>`),
+
   /* Tiến lên: ba lá bài xòe quạt */
   tienlen: () => tile('#c2255c',
     `${at(32, 58, 1, -31, card(0, -22, 0, at(-4.5, -7.5, 1.1, 0, SUIT.spade(INK)), 22, 31))}

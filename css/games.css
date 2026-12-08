@@ -340,3 +340,34 @@ body:has(#rLD:not([hidden])) #app{padding-bottom:calc(8px + env(safe-area-inset-
 #rLD .ldfelt .lddie i{width:8px;height:8px}
 #rLD .ldfelt .lddie.q{font-size:22px}
 #rLD .ldfelt .who{flex:1;min-width:0;text-align:left;font-size:13px;line-height:1.3}
+
+/* ===== Bi-a: bàn đặt dọc cho vừa màn hình điện thoại, thanh điều khiển cố định ở đáy ===== */
+#s-room:has(#rBI:not([hidden])) #rPlayers{display:none}
+body:has(#rBI:not([hidden])) #app{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+@media (max-height:900px){#s-room:has(#rBI:not([hidden])) .react{display:none}}   /* nhường chỗ cho bàn */
+.bist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 4px}
+.bis{min-width:0;padding:4px 9px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;line-height:1.25}
+.bis b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bis.turn{border-color:var(--gold);animation:pulse 1.3s infinite}.bis.off{opacity:.45}
+.bisub{display:block;min-height:17px;color:var(--mute);font-size:11.5px}
+.bidots{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+.bid{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font:700 9px/1 system-ui,sans-serif;font-style:normal;color:#141414;border:1px solid #0007;background:var(--c);box-sizing:border-box}
+.bid.t{background:linear-gradient(#f4f1e6 0 24%,var(--c) 24% 76%,#f4f1e6 76%)}
+.bid:not(.t):not([style*="#f4f1e6"]){color:#fff;text-shadow:0 0 2px #000a}
+.bid[style*="#f2c40f"],.bid[style*="#f07a1a"]{color:#141414;text-shadow:none}
+.bid.out{opacity:.22}
+.bitray{display:flex;justify-content:center;gap:3px;margin:0 0 3px}
+.bitray .bid{width:18px;height:18px;font-size:10px}
+.bitray .bid.nx{outline:2px solid var(--gold);outline-offset:1px}
+.bimsg{min-height:2.4em;margin:0 0 4px;padding:0 4px;font-size:12px;line-height:1.25;text-align:center;color:var(--mute);overflow:hidden}
+.biwrap{display:flex;justify-content:center}
+#biCv{display:block;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:14px;box-shadow:0 6px 20px var(--shadow2)}
+.bibar{display:flex;flex-direction:column;gap:6px}
+.bihint{margin:0;min-height:2.5em;font-size:13px;line-height:1.25;text-align:center}
+.bihint small{color:var(--mute);font-size:11.5px}
+.bictl{display:grid;grid-template-columns:42px 1fr 42px 104px;gap:8px;align-items:center}
+.bifine{height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:17px;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bifine:active{background:var(--surface2)}
+.bipow{width:100%;margin:0;accent-color:var(--gold);height:30px}
+.bictl .btn{padding:11px 0;font-size:16px;letter-spacing:.08em}
+

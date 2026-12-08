@@ -130,6 +130,16 @@ export function makeEngine(ctx, dest) {
     },
     turn(t) { tone({ f: 880, t, dur: 0.16, vol: 0.16 }); tone({ f: 1318.5, t: t + 0.1, dur: 0.28, vol: 0.16 }); },
     react(t) { tone({ f: 420, to: 1200, t, dur: 0.06, vol: 0.18 }); },
+    tock(t) {            // bi chạm bi: "cạch"
+      noise({ t, dur: 0.035, vol: 0.16, type: 'bandpass', f: 2600, q: 2 });
+      tone({ f: 1500, to: 800, t, dur: 0.04, type: 'triangle', vol: 0.14 });
+    },
+    rail(t) { tone({ f: 240, to: 120, t, dur: 0.06, type: 'triangle', vol: 0.13 }); noise({ t, dur: 0.04, vol: 0.05, type: 'lowpass', f: 900 }); },
+    pocket(t) {          // bi rơi lỗ: "bịch" rồi lăn trong lỗ
+      tone({ f: 190, to: 70, t, dur: 0.2, vol: 0.26 });
+      noise({ t, dur: 0.16, vol: 0.08, type: 'lowpass', f: 700 });
+      tone({ f: 1100, to: 600, t: t + 0.14, dur: 0.05, type: 'triangle', vol: 0.06 });
+    },
   };
   function duck(t, dur) {
     const base = curve(musVol) * 0.8, g = musMaster.gain;

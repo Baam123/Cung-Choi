@@ -6,6 +6,7 @@ import './games/oanquan/index.js';
 import './games/cochat/index.js';
 import './games/cangua/index.js';
 import './games/covua/index.js';
+import './games/bida/index.js';
 import './games/tienlen/index.js';
 import './games/xidach/index.js';
 import './games/poker/index.js';
@@ -31,7 +32,7 @@ import { analyze, beats, comboName, instantWin } from './games/tienlen/rules.js'
 
 const quiet = (act) => act === 'react' || Object.values(GAMES).some((g) => (g.quietActs || []).includes(act));
 /* Logo mỗi trò: mặc định là logo vẽ sẵn (core/icons.js). Nếu trong thư mục logo/ có file ảnh tên <mã trò>.png
-   (loto, baucua, oanquan, cochat, cangua, covua, tienlen, xidach, poker) thì tự dùng ảnh đó thay cho logo vẽ sẵn. */
+   (loto, baucua, oanquan, cochat, cangua, covua, bida, tienlen, xidach, poker) thì tự dùng ảnh đó thay cho logo vẽ sẵn. */
 function renderHome() {
   $('#gameList').innerHTML = Object.values(GAMES).map((g) =>
     `<article class="game"><div class="ico${gameIcon(g.id) ? ' gi' : ''}" data-ico="${g.id}">${gameIcon(g.id) || g.icon}</div><div class="grow"><h3>${esc(g.cardTitle)}</h3><p>${esc(g.blurb)}</p></div><button class="btn" data-act="${g.id}">CHƠI</button></article>`).join('');
