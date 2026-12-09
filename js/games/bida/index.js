@@ -14,7 +14,7 @@ import { registerGame } from '../registry.js';
 import { ballSprite, colorOf, oriNew, spinOri } from './ball.js';
 import { chooseShot } from './bot.js';
 import { aimLine, DT, FOOT_X, HEAD_X, L, makeSim, nearestPlace, POCKETS, R, shoot, step, W } from './physics.js';
-import { describe, hintFor, legalFirst, newGame, onEight, playShot } from './rules.js';
+import { describe, FOUL_TEXT, hintFor, illegalAim, legalFirst, newGame, onEight, playShot, whyIllegal } from './rules.js';
 
 const TAIL = 450;                       // chờ thêm sau khi bi dừng (ms)
 const PRE = 0.3, POST = 0.16;           // giây: cơ kéo lại rồi đánh tới bi; cơ mờ dần sau cú đánh
@@ -40,6 +40,8 @@ export function hostBIShot(cid, m) {
   if (!bi || st.phase !== 'playing' || bi.over) return false;
   if (bi.seats[bi.turn] !== cid) { toastTo(cid, 'Chưa tới lượt bạn'); return false; }
   if (Date.now() < (G.biBusy || 0)) { toastTo(cid, 'Chờ bi lăn xong đã'); return false; }
+  const who = st.players.find((x) => x.cid === cid);
+  if (!(who && who.bot)) { const why = illegalAim(bi, m, bi.turn); if (why) { toastTo(cid, why); return false; } }      // người chơi không được ngắm thẳng vào bi sai (máy thì không bao giờ cố ý)
   const r = playShot(bi, { dx: m.dx, dy: m.dy, pw: m.pw, sa: m.sa, sb: m.sb, cx: m.cx, cy: m.cy });
   if (r.err) { toastTo(cid, r.err === 'place' ? 'Không đặt bi cái ở chỗ đó được' : 'Cú đánh không hợp lệ'); return false; }
   const next = r.next, ms = Math.round(next.shot.dur * 1000);
@@ -100,7 +102,7 @@ export function biOnState(st) {
   if (!bi) { G.biAnim = null; G.lastPhase = st.phase; return; }
   const fresh = !prev || prev.round !== st.round;
   if (fresh) {
-    G.biAnim = null; G.biAim = null; G.biCue = null; G.biWait = false; G.biSpin = null; G.biOri = null; G.biOriV = null;
+    G.biAnim = null; G.biAim = null; G.biCue = null; G.biWait = false; G.biSpin = null; G.biOri = null; G.biOriV = null; G.biWarn = '';
     if (st.phase === 'playing' && !bi.shot) Snd.sfx('deal');
   } else {
     if (bi.shot && bi.shot.n > prev.n) {
@@ -125,6 +127,9 @@ function startAnim(shot) {
 }
 function afterShot() {
   const st = G.st, bi = st.bi;
+  if (bi && st.phase === 'playing' && !bi.over && bi.res && bi.res.foul.length) {
+    toast('⚠ ' + playerOf(st, bi.seats[bi.res.by]).name + ' phạm lỗi: ' + bi.res.foul.map((f) => FOUL_TEXT[f]).join(', '));
+  }
   if (bi && st.phase === 'playing' && !bi.over && bi.seats[bi.turn] === G.cid) { setTimeout(() => Snd.sfx('turn'), 150); vibrate(40); }
 }
 function endAnim() {
@@ -297,6 +302,8 @@ function aimOf(bi) {
   return G.biAim;
 }
 
+/* cảnh báo "sẽ chạm sai bi" đang hiện trên thanh dưới; đổi thì vẽ lại thanh (khoá nút ĐÁNH, báo lý do) */
+function setWarn(w) { if ((G.biWarn || '') !== w) { G.biWarn = w; renderActionBar(); } }
 export function biDraw() {
   const st = G.st, bi = st.bi, cv = $('#biCv');
   if (!bi || !cv || !cv.width) return;
@@ -305,6 +312,7 @@ export function biDraw() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(G.biBg, 0, 0);
   c.setTransform(d, 0, 0, d, 0, 0);
   const mine = isMine(), pos = viewPos(bi), r = R * S;
+  let warn = '';
   /* khu đặt bi cái */
   if (mine && bi.hand === 'kitchen') { c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(sx(0), sy(HEAD_X), W * S, HEAD_X * S); }
   /* bi rơi lỗ: thu nhỏ dần */
@@ -320,11 +328,18 @@ export function biDraw() {
   if (mine && pos[0]) {
     const a = aimOf(bi), cu = pos[0], cx = sx(cu[1]), cy = sy(cu[0]), pw = (G.biPow == null ? 0.5 : G.biPow), sp = G.biSpin || { a: 0, b: 0 };
     const ln = aimLine(pos, a.dx, a.dy);
+    const bad = ln && ln.hit >= 0 ? whyIllegal(bi, bi.turn, ln.hit) : '';       // sắp chạm sai bi trước: đường ngắm chuyển đỏ, không được đánh
+    warn = bad;
     if (ln) {
-      const ex = sx(cu[1] + a.dy * ln.t), ey = sy(cu[0] + a.dx * ln.t);
-      c.save(); c.setLineDash([7, 5]); c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.stroke(); c.restore();
-      c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(ex, ey, r, 0, 6.2832); c.stroke();
-      if (ln.hit >= 0) {
+      const ex = sx(cu[1] + a.dy * ln.t), ey = sy(cu[0] + a.dx * ln.t), lc = bad ? 'rgba(255,92,80,.95)' : 'rgba(255,255,255,.9)';
+      c.save(); c.setLineDash([7, 5]); c.lineWidth = 1.6; c.strokeStyle = lc; c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.stroke(); c.restore();
+      c.lineWidth = 1.6; c.strokeStyle = bad ? 'rgba(255,92,80,.95)' : 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(ex, ey, r, 0, 6.2832); c.stroke();
+      if (bad) {
+        const op = pos[ln.hit], bx = sx(op[1]), by = sy(op[0]), q = r * 0.75;
+        c.save(); c.lineCap = 'round';
+        for (const [col, w] of [['rgba(0,0,0,.6)', 5.5], ['#ff5a4f', 3]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(bx - q, by - q); c.lineTo(bx + q, by + q); c.moveTo(bx + q, by - q); c.lineTo(bx - q, by + q); c.stroke(); }
+        c.restore();
+      } else if (ln.hit >= 0) {
         const op = pos[ln.hit];
         /* lỗ mà bi đích đang hướng tới (nếu đúng miệng lỗ) thì sáng lên */
         let hp = null, hd = 1e9;
@@ -348,6 +363,7 @@ export function biDraw() {
     const [vx, vy] = toScr(a.dx, a.dy);
     drawCue(c, cx, cy, vx, vy, pullAt(0, pw), sp.a * 0.5 * R * S, 1);
   }
+  setWarn(mine && pos[0] ? warn : '');
   /* các bi */
   for (let k = 15; k >= 0; k--) { const p = pos[k]; if (p) drawBall(c, k, sx(p[1]), sy(p[0]), r); }
   /* viền nhắc "kéo bi cái" khi được cầm bi */
@@ -485,6 +501,8 @@ function biShoot() {
   if (!bi || !canAim()) return;
   const a = aimOf(bi), sp = G.biSpin || { a: 0, b: 0 }, msg = { t: 'bishot', dx: a.dx, dy: a.dy, pw: G.biPow == null ? 0.5 : G.biPow, sa: sp.a, sb: sp.b };
   if (bi.hand) { const c = curCue(bi); msg.cx = c[0]; msg.cy = c[1]; }
+  const why = illegalAim(bi, msg);
+  if (why) { toast(why); Snd.sfx('err'); vibrate(30); return; }                       // đang ngắm vào bi sai: không cho đánh
   G.biWait = true;
   clearTimeout(G.biWaitT); G.biWaitT = setTimeout(() => { if (G.biWait) { G.biWait = false; refresh(); } }, 3500);
   biDo(msg);
@@ -541,7 +559,7 @@ export function renderBI() {
   if (G.biBuilt !== key || !$('#biCv')) { box.innerHTML = skeleton(); G.biBuilt = key; G.biBg = null; G.biStrip = null; bindCanvas(); }
   const sh = stripsHtml(st, bi);
   if (G.biStrip !== sh) { G.biStrip = sh; $('#biStrips').innerHTML = sh; }
-  $('#biMsg').innerHTML = msgText(st, bi);
+  $('#biMsg').innerHTML = msgText(st, bi); $('#biMsg').className = 'bimsg' + (bi.res && bi.res.foul.length && !G.biAnim ? ' foul' : '');
   biFit(); biDraw();
 }
 
@@ -572,14 +590,16 @@ export function renderBIBar(bar) {
   else if (G.biWait) line = 'Đang đánh…';
   else if (mine) {
     const h = hintFor(bi);
+    if (G.biWarn) line = `<b class="biwarn">⚠ ${esc(G.biWarn)}</b><small>Xoay ngắm sang hướng khác mới đánh được</small>`;
     const hd = bi.hand ? (bi.hand === 'kitchen' ? 'kéo bi cái để đặt sau vạch' : 'được cầm bi: kéo bi cái đặt chỗ nào cũng được') : '';
-    line = `<b>Tới lượt bạn</b>${hd || h ? '<small>' + esc(hd) + (hd && h ? ' · ' : '') + esc(h) + '</small>' : ''}`;
+    if (!G.biWarn) line = `<b>Tới lượt bạn</b>${hd || h ? '<small>' + esc(hd) + (hd && h ? ' · ' : '') + esc(h) + '</small>' : ''}`;
   } else {
     const p = playerOf(st, bi.seats[bi.turn]);
     line = 'Chờ ' + esc(nm(bi.turn)) + (p.bot ? ' suy nghĩ…' : ' đánh…');
   }
   const hint = $('#biHint'); if (hint && hint.dataset.h !== line) { hint.dataset.h = line; hint.innerHTML = line; }
   bar.querySelectorAll('.bifine,#biGo,#biSpinBtn').forEach((b) => { b.disabled = !ready; });
+  const go = $('#biGo'); if (go) go.disabled = !ready || !!G.biWarn;
   const pop = $('#biPop'); if (pop && !ready) pop.hidden = true;
   const pw = $('#biPow'); if (pw) { pw.disabled = !ready; const v = String(Math.round((G.biPow == null ? 0.5 : G.biPow) * 100)); if (pw.value !== v && document.activeElement !== pw) pw.value = v; const t = $('#biPct'); if (t) t.textContent = v + '%'; }
   paintSpin();
@@ -597,7 +617,7 @@ export function renderLobbyBI(st, host) {
       <li>Bi 9 xuống lúc phạm lỗi thì được đặt lại ở đầu tam giác. Không cần gọi lỗ.</li></ol>`;
   $('#rLobby').innerHTML = `
     <details class="card how"><summary>Luật Bi-a ${MODE_NAME[mode]} (chạm để xem)</summary>${mode === '9' ? rules9 : rules8}
-      <ol start="9"><li>Phạm lỗi gồm: bi cái rơi lỗ, không chạm bi nào, chạm sai bi trước, hoặc sau khi chạm không có bi nào xuống lỗ hay chạm băng. Phạm lỗi thì đối thủ được cầm bi cái và đặt ở bất cứ đâu.</li>
+      <ol start="9"><li>Phạm lỗi gồm: bi cái rơi lỗ, không chạm bi nào, chạm sai bi trước, hoặc sau khi chạm không có bi nào xuống lỗ hay chạm băng. Phạm lỗi thì đối thủ được cầm bi cái và đặt ở bất cứ đâu. Trong game này, nếu đường ngắm đang chạm thẳng vào bi sai (ví dụ bạn là bi sọc mà ngắm vào bi trơn) thì đường ngắm chuyển đỏ, có dấu ✕ trên bi đó và nút ĐÁNH bị khoá cho tới khi bạn xoay sang hướng hợp lệ.</li>
       <li>Cách đánh: kéo ngón tay quanh bi cái để xoay ngắm (ngón càng xa bi cái thì xoay càng mịn, ngón tay cũng không che đường ngắm), chạm nhanh một điểm để ngắm thẳng vào đó, nút ◀ ▶ để chỉnh nhẹ. Kéo thanh trượt để chọn lực rồi bấm ĐÁNH. Được cầm bi thì kéo bi cái sang chỗ muốn đặt.</li>
       <li>Xoáy: chạm vào hình bi cái nhỏ cạnh thanh lực để chọn điểm cơ chạm. Đánh cao thì bi cái chạy theo sau va chạm, đánh thấp thì kéo lùi, đánh lệch trái/phải thì bi nảy băng lệch góc đi. Mỗi cú đều trở về đánh giữa bi.</li></ol></details>
     ${host ? `<div class="card"><h3>Kiểu chơi</h3>
@@ -628,7 +648,7 @@ registerGame({
   id: 'bida', title: 'BI-A', name: 'Bi-a', icon: '🎱', cardTitle: 'Bi-a', blurb: '8 bi hoặc 9 bi · kéo để ngắm, chọn lực rồi đánh · chơi với bạn hoặc với máy',
   createHint: 'Bạn làm chủ phòng: điện thoại của bạn giữ luật. Gửi mã phòng cho người chơi cùng (2 người).',
   maxPlayers: 2, joinMidGame: false, kickMidGame: false, panel: '#rBI', quietActs: ['bishoot'],
-  bots: true, botTurn: biBotTurn, botAct: biBotAct, botDelay: () => Math.max(0, (G.biBusy || 0) - Date.now()),
+  bots: true, botTurn: biBotTurn, botAct: biBotAct, botDelay: () => Math.max(0, (G.biBusy || 0) - Date.now()) + (G.st.bi && G.st.bi.res && G.st.bi.res.foul.length ? 2200 : 0),
   hostStart: hostStartBI, onResume: biOnResume, resetLocal: biResetLocal, onState: biOnState,
   renderLobby: renderLobbyBI, renderGame: () => renderBI(), renderOver: renderOverBI, renderBar: (bar) => renderBIBar(bar),
   hostMessage: biHostMessage,

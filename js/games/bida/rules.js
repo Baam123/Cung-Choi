@@ -78,6 +78,27 @@ export function legalFirst(bi, seat = bi.turn) {
   if (onEight(bi, seat)) return on.includes(8) ? [8] : [];
   return on.filter((k) => inGroup(k, g));
 }
+/* Nếu bi đầu tiên bi cái sẽ chạm là bi không được chạm (bi của đối thủ, bi 8 quá sớm, bi không phải bi thấp nhất ở 9 bi) thì trả về lý do, ngược lại trả về ''. k = số bi. */
+export function whyIllegal(bi, seat, k) {
+  const legal = legalFirst(bi, seat);
+  if (!(k >= 1) || legal.includes(k)) return '';
+  if (bi.mode === '9') return `Phải chạm bi số ${legal[0]} trước, không được chạm bi ${k}`;
+  const g = bi.group[seat];
+  if (!g) return 'Chưa được chạm bi 8 trước';
+  if (onEight(bi, seat)) return `Chỉ còn bi 8: phải chạm bi 8 trước, không được chạm bi ${k}`;
+  if (k === 8) return 'Chưa hết bi của bạn nên chưa được chạm bi 8 trước';
+  return `Bạn đang đánh ${g === 's' ? 'bi trơn' : 'bi sọc'}: không được chạm ${isSolid(k) ? 'bi trơn' : 'bi sọc'} ${k} trước`;
+}
+/* Cú ngắm inp = { dx, dy, cx?, cy? } có chạm thẳng vào một bi không hợp lệ trước tiên không? (trả về lý do hoặc '') */
+export function illegalAim(bi, inp, seat = bi.turn) {
+  const dx = Number(inp.dx), dy = Number(inp.dy);
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return '';
+  const pos = bi.pos.slice();
+  if (bi.hand && inp.cx != null && inp.cy != null && Number.isFinite(Number(inp.cx)) && Number.isFinite(Number(inp.cy))) pos[0] = [Number(inp.cx), Number(inp.cy)];
+  if (!pos[0]) return '';
+  const ln = aimLine(pos, dx, dy);
+  return ln && ln.hit >= 0 ? whyIllegal(bi, seat, ln.hit) : '';
+}
 /* chỗ đặt bi cái mặc định khi được cầm bi */
 export function defaultCue(pos, zone) { return nearestPlace(pos, HEAD_X, W / 2, zone) || [HEAD_X, W / 2]; }
 
