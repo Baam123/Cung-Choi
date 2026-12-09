@@ -6,14 +6,14 @@
 import { aimLine, canPlace, D, HEAD_X, POCKETS, R, VMAX, VMIN, W } from './physics.js';
 import { ballsOn, legalFirst, playShot } from './rules.js';
 
-const FRIC = 85;
+const FRIC = 85, FRIC_CUE = 105;                         // bi trượt rồi lăn: quãng đường của bi đích như ma sát 85, bi cái đi chặng đầu (đang trượt) hơi chậm nhanh hơn
 const isIn = (k, g) => (g === 's' ? k >= 1 && k <= 7 : g === 't' ? k >= 9 && k <= 15 : false);
 
 /* lực (0..1) vừa đủ để bi đích lăn tới lỗ, sau khi bi cái đã đi một quãng và va chạm lệch góc */
 function needPw(distCue, distObj, cutCos) {
   const vObj = Math.sqrt(2 * FRIC * distObj) * 1.12 + 30;
   const vImp = vObj / Math.max(0.4, cutCos);
-  const v0 = Math.sqrt(vImp * vImp + 2 * FRIC * distCue);
+  const v0 = Math.sqrt(vImp * vImp + 2 * FRIC_CUE * distCue);
   return Math.min(1, Math.max(0.1, (v0 - VMIN) / (VMAX - VMIN)));
 }
 

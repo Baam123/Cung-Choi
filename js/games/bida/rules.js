@@ -82,7 +82,8 @@ export function legalFirst(bi, seat = bi.turn) {
 export function defaultCue(pos, zone) { return nearestPlace(pos, HEAD_X, W / 2, zone) || [HEAD_X, W / 2]; }
 
 /* ---------- đánh một cú ----------
-   inp = { dx, dy, pw (0..1), cx?, cy? }: hướng, lực, và vị trí đặt bi cái nếu đang được cầm bi.
+   inp = { dx, dy, pw (0..1), sa?, sb?, cx?, cy? }: hướng, lực, điểm cơ chạm bi cái (sa: lệch trái/phải, sb: cao/thấp, trong hình tròn đơn vị),
+   và vị trí đặt bi cái nếu đang được cầm bi.
    Trả về { err } nếu không hợp lệ, hoặc { next, sim, from } với next là trạng thái ván mới (bản sao, không sửa bi cũ). */
 export function playShot(bi, inp) {
   if (!bi || bi.over) return { err: 'over' };
@@ -92,6 +93,9 @@ export function playShot(bi, inp) {
   const nn = Math.sqrt(dx * dx + dy * dy);
   if (nn < 1e-9) return { err: 'input' };
   dx = round(dx / nn, 5); dy = round(dy / nn, 5); pw = round(Math.min(1, Math.max(0, pw)), 3);
+  let sa = Number(inp.sa) || 0, sb = Number(inp.sb) || 0;                       // điểm chạm: ép vào hình tròn đơn vị, làm tròn 2 chữ số
+  const sr = Math.sqrt(sa * sa + sb * sb); if (sr > 1) { sa /= sr; sb /= sr; }
+  sa = round(sa, 2); sb = round(sb, 2);
   const from = bi.pos.map((p) => (p ? p.slice() : null));
   if (bi.hand) {
     let c = from[0];
@@ -105,10 +109,10 @@ export function playShot(bi, inp) {
   } else if (!from[0]) return { err: 'nocue' };
 
   const sim = makeSim(from);
-  shoot(sim, dx, dy, pw);
+  shoot(sim, dx, dy, pw, sa, sb);
   runToEnd(sim);
   const next = judge(bi, s, from, sim);
-  next.shot = { n: bi.n + 1, from, dx, dy, pw, by: s, dur: Math.round(sim.t * 1000) / 1000 };
+  next.shot = { n: bi.n + 1, from, dx, dy, pw, sa, sb, by: s, dur: Math.round(sim.t * 1000) / 1000 };
   return { next, sim, from };
 }
 

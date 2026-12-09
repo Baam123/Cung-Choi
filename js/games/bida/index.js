@@ -11,11 +11,13 @@ import { G } from '../../core/state.js';
 import { confetti, toast, vibrate } from '../../core/ui.js';
 import { $, esc } from '../../core/util.js';
 import { registerGame } from '../registry.js';
+import { ballSprite, colorOf, oriNew, spinOri } from './ball.js';
 import { chooseShot } from './bot.js';
 import { aimLine, DT, FOOT_X, HEAD_X, L, makeSim, nearestPlace, POCKETS, R, shoot, step, W } from './physics.js';
 import { describe, hintFor, legalFirst, newGame, onEight, playShot } from './rules.js';
 
 const TAIL = 450;                       // chờ thêm sau khi bi dừng (ms)
+const PRE = 0.3, POST = 0.16;           // giây: cơ kéo lại rồi đánh tới bi; cơ mờ dần sau cú đánh
 const MODE_NAME = { 8: '8 bi', 9: '9 bi' };
 
 /* ---------- chủ phòng ---------- */
@@ -38,7 +40,7 @@ export function hostBIShot(cid, m) {
   if (!bi || st.phase !== 'playing' || bi.over) return false;
   if (bi.seats[bi.turn] !== cid) { toastTo(cid, 'Chưa tới lượt bạn'); return false; }
   if (Date.now() < (G.biBusy || 0)) { toastTo(cid, 'Chờ bi lăn xong đã'); return false; }
-  const r = playShot(bi, { dx: m.dx, dy: m.dy, pw: m.pw, cx: m.cx, cy: m.cy });
+  const r = playShot(bi, { dx: m.dx, dy: m.dy, pw: m.pw, sa: m.sa, sb: m.sb, cx: m.cx, cy: m.cy });
   if (r.err) { toastTo(cid, r.err === 'place' ? 'Không đặt bi cái ở chỗ đó được' : 'Cú đánh không hợp lệ'); return false; }
   const next = r.next, ms = Math.round(next.shot.dur * 1000);
   G.biBusy = Date.now() + ms + TAIL;
@@ -98,14 +100,14 @@ export function biOnState(st) {
   if (!bi) { G.biAnim = null; G.lastPhase = st.phase; return; }
   const fresh = !prev || prev.round !== st.round;
   if (fresh) {
-    G.biAnim = null; G.biAim = null; G.biCue = null; G.biWait = false;
+    G.biAnim = null; G.biAim = null; G.biCue = null; G.biWait = false; G.biSpin = null; G.biOri = null; G.biOriV = null;
     if (st.phase === 'playing' && !bi.shot) Snd.sfx('deal');
   } else {
     if (bi.shot && bi.shot.n > prev.n) {
-      G.biWait = false; G.biAim = null; G.biCue = null;
+      G.biWait = false; G.biAim = null; G.biCue = null; G.biSpin = null;
       if (animOn() && !document.hidden) startAnim(bi.shot);
       else { G.biAnim = null; afterShot(); }
-    } else if (bi.turn !== prev.turn) { G.biAim = null; G.biCue = null; }
+    } else if (bi.turn !== prev.turn) { G.biAim = null; G.biCue = null; G.biSpin = null; }
   }
   if (G.lastPhase === 'playing' && st.phase === 'ended') {
     const w = bi.winInfo;
@@ -116,9 +118,9 @@ export function biOnState(st) {
 }
 function startAnim(shot) {
   const sim = makeSim(shot.from);
-  shoot(sim, shot.dx, shot.dy, shot.pw);
-  G.biAnim = { n: shot.n, shot, sim, acc: 0, last: performance.now(), evI: 0, snd: { h: -1, r: -1 } };
-  Snd.sfx('tock');
+  shoot(sim, shot.dx, shot.dy, shot.pw, shot.sa || 0, shot.sb || 0);
+  const now = performance.now();
+  G.biAnim = { n: shot.n, shot, sim, acc: 0, last: now, t0: now, hit: false, hitT: 0, tOri: 0, evI: 0, snd: { h: -1, r: -1 } };
   loop();
 }
 function afterShot() {
@@ -137,6 +139,11 @@ function tick(ts) {
   if (!an) { if (G.biDirty) { G.biDirty = false; biDraw(); } return; }
   G.biDirty = false;
   const sim = an.sim;
+  if (!an.hit) {                                                            // cơ kéo lại rồi đánh vào bi cái; bi chưa chạy
+    if (ts - an.t0 < PRE * 1000 && ts - an.t0 > -1000) { biDraw(); loop(); return; }
+    an.hit = true; an.hitT = ts; an.last = ts;
+    Snd.sfx('tock', 0.35 + 0.65 * an.shot.pw);
+  }
   let moving = true;
   if (ts - an.last > 1500) { while (step(sim) && sim.t < 30); moving = false; }     // tab bị ẩn lâu: tua nhanh tới cuối
   else {
@@ -144,11 +151,17 @@ function tick(ts) {
     while (an.acc >= DT && moving) { an.acc -= DT; moving = step(sim) && sim.t < 30; }
   }
   an.last = ts;
-  for (; an.evI < sim.ev.length; an.evI++) {                                // âm thanh theo sự kiện (giới hạn tần suất)
+  for (; an.evI < sim.ev.length; an.evI++) {                                // âm thanh theo sự kiện (giới hạn tần suất), to nhỏ theo lực va chạm
     const e = sim.ev[an.evI];
-    if (e.k === 'h' && e.v > 14 && sim.t - an.snd.h > 0.05) { Snd.sfx('tock'); an.snd.h = sim.t; }
-    else if (e.k === 'r' && e.v > 22 && sim.t - an.snd.r > 0.08) { Snd.sfx('rail'); an.snd.r = sim.t; }
+    if (e.k === 'h' && e.v > 14 && sim.t - an.snd.h > 0.05) { Snd.sfx('tock', Math.min(1, e.v / 260)); an.snd.h = sim.t; }
+    else if (e.k === 'r' && e.v > 22 && sim.t - an.snd.r > 0.08) { Snd.sfx('rail', Math.min(1, e.v / 220)); an.snd.r = sim.t; }
     else if (e.k === 'p') Snd.sfx('pocket');
+  }
+  /* bi lăn thì số và sọc lăn theo đúng vòng xoáy của vật lý (chỉ để nhìn) */
+  const dts = sim.t - an.tOri;
+  if (dts > 0) {
+    an.tOri = sim.t;
+    for (let k = 0; k < 16; k++) { const b = sim.balls[k]; if (b.on && (b.qx !== 0 || b.qy !== 0 || b.sz !== 0) && spinOri(oriAt(k), -b.qx / R, b.qy / R, -b.sz / R, dts)) G.biOriV[k]++; }
   }
   if (!moving) { endAnim(); return; }
   biDraw();
@@ -156,7 +169,7 @@ function tick(ts) {
 }
 export function biResetLocal() {
   clearTimeout(G.biTimer); cancelAnimationFrame(G.biRaf);
-  G.biBusy = 0; G.biBuilt = null; G.biSeen = null; G.biAnim = null; G.biAim = null; G.biCue = null; G.biPow = null; G.biWait = false; G.biDrag = null; G.biBg = null; G.biRaf = 0; G.biStrip = null;
+  G.biBusy = 0; G.biBuilt = null; G.biSeen = null; G.biAnim = null; G.biAim = null; G.biCue = null; G.biPow = null; G.biSpin = null; G.biOri = null; G.biOriV = null; G.biWait = false; G.biDrag = null; G.biBg = null; G.biRaf = 0; G.biStrip = null;
 }
 const refresh = () => { renderBI(); renderActionBar(); };
 
@@ -164,8 +177,6 @@ const refresh = () => { renderBI(); renderActionBar(); };
 const M = 9, TW = W + 2 * M, TH = L + 2 * M;                  // viền bàn 9cm; kích thước canvas theo cm
 let S = 2;                                                    // số điểm ảnh trên 1cm
 const sx = (y) => (M + y) * S, sy = (x) => (M + L - x) * S;    // đầu bàn (x nhỏ) nằm ở dưới màn hình
-const COLORS = ['#f4f1e6', '#f2c40f', '#1f4fc0', '#d92d2d', '#5b2a8a', '#f07a1a', '#1c8040', '#8c1b24', '#161616'];
-const colorOf = (id) => COLORS[id > 8 ? id - 8 : id];
 const dpr = () => Math.min(3, window.devicePixelRatio || 1);
 
 function biFit() {
@@ -201,6 +212,9 @@ function paintBg() {
   g = c.createRadialGradient(sx(W / 2), sy(L / 2), 10 * S, sx(W / 2), sy(L / 2), 150 * S);
   g.addColorStop(0, '#2aa468'); g.addColorStop(1, '#16794a');
   c.fillStyle = g; c.fillRect(sx(0), sy(L), W * S, L * S);
+  let sd = 7; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;     // vân vải: chấm li ti cố định
+  for (let i = 0; i < 1100; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; c.fillRect(sx(0) + rnd() * W * S, sy(L) + rnd() * L * S, 1.1, 1.1); }
+  c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 1.4; c.beginPath(); rr(c, sx(0) - 3.4 * S, sy(L) - 3.4 * S, W * S + 6.8 * S, L * S + 6.8 * S, 5 * S); c.stroke();   // mép băng đệm
   c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1.2; c.strokeRect(sx(0), sy(L), W * S, L * S);
   /* đường đầu bàn, chấm đầu bàn / cuối bàn */
   c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1; c.beginPath(); c.moveTo(sx(0), sy(HEAD_X)); c.lineTo(sx(W), sy(HEAD_X)); c.stroke();
@@ -220,22 +234,50 @@ function paintBg() {
   }
   return bg;
 }
-function drawBall(c, id, px, py, r, alpha = 1) {
+/* hướng xoay của từng bi (chỉ để vẽ); bi nào chưa lăn thì số quay mặt về phía người chơi */
+function oriAt(k) {
+  if (!G.biOri) { G.biOri = []; G.biOriV = []; }
+  if (!G.biOri[k]) { G.biOri[k] = oriNew(); G.biOriV[k] = 0; }
+  return G.biOri[k];
+}
+function drawBall(c, id, px, py, r, alpha = 1, sc = 1) {
+  const d = dpr();
   c.save(); c.globalAlpha = alpha;
-  c.fillStyle = 'rgba(0,0,0,.30)'; c.beginPath(); c.ellipse(px + r * 0.16, py + r * 0.26, r, r * 0.92, 0, 0, 6.2832); c.fill();
-  c.beginPath(); c.arc(px, py, r, 0, 6.2832); c.clip();
-  if (id === 0) { c.fillStyle = COLORS[0]; c.fillRect(px - r, py - r, 2 * r, 2 * r); }
-  else if (id >= 9) { c.fillStyle = '#f4f1e6'; c.fillRect(px - r, py - r, 2 * r, 2 * r); c.fillStyle = colorOf(id); c.fillRect(px - r, py - r * 0.56, 2 * r, r * 1.12); }
-  else { c.fillStyle = colorOf(id); c.fillRect(px - r, py - r, 2 * r, 2 * r); }
-  if (id > 0) {
-    c.fillStyle = '#f6f3ea'; c.beginPath(); c.arc(px, py, r * 0.5, 0, 6.2832); c.fill();
-    c.fillStyle = '#141414'; c.font = '700 ' + (r * 0.74).toFixed(1) + 'px system-ui,-apple-system,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(String(id), px, py + r * 0.05);
-  }
-  const g = c.createRadialGradient(px - r * 0.38, py - r * 0.42, r * 0.08, px, py, r * 1.05);
-  g.addColorStop(0, 'rgba(255,255,255,.62)'); g.addColorStop(0.32, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.38)');
-  c.fillStyle = g; c.fillRect(px - r, py - r, 2 * r, 2 * r);
+  c.fillStyle = 'rgba(0,0,0,.30)'; c.beginPath(); c.ellipse(px + r * 0.16 * sc, py + r * 0.26 * sc, r * sc, r * 0.92 * sc, 0, 0, 6.2832); c.fill();
+  const sp = ballSprite(id, oriAt(id), r * d, G.biOriV[id]), w = (sp.n / d) * sc;
+  c.drawImage(sp.cv, px - w / 2, py - w / 2, w, w);
   c.restore();
+}
+/* gậy cơ: đầu gậy cách tâm bi cái `pull` điểm ảnh, hướng ngắm (vx, vy) trên màn hình, lệch ngang `lat` (khi đánh hiệu ứng trái/phải) */
+function drawCue(c, cx, cy, vx, vy, pull, lat, alpha) {
+  if (alpha <= 0) return;
+  const nx = -vy, ny = vx, ox = cx - vx * pull + nx * lat, oy = cy - vy * pull + ny * lat, len = 152 * S;
+  const pt = (t, off) => [ox - vx * t * S + nx * off * S, oy - vy * t * S + ny * off * S];
+  const wAt = (t) => 0.42 + (1.5 - 0.42) * (t / 152);                    // gậy thon dần về phía tay cầm (cm)
+  const seg = (t0, t1, fill) => {
+    const a = pt(t0, wAt(t0)), b = pt(t1, wAt(t1)), cc = pt(t1, -wAt(t1)), d = pt(t0, -wAt(t0));
+    c.fillStyle = fill; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(cc[0], cc[1]); c.lineTo(d[0], d[1]); c.closePath(); c.fill();
+  };
+  c.save(); c.globalAlpha = alpha; c.lineJoin = 'round';
+  c.save(); c.translate(2.5, 3.5); c.globalAlpha = alpha * 0.22; seg(0, 152, '#000'); c.restore();     // bóng đổ
+  const p0 = pt(0, 0), p1 = pt(152, 0), g = c.createLinearGradient(p0[0], p0[1], p1[0], p1[1]);
+  g.addColorStop(0, '#f3e4bd'); g.addColorStop(0.5, '#d9ae6a'); g.addColorStop(0.6, '#8a5427'); g.addColorStop(1, '#2a170b');
+  seg(2.6, 152, g);
+  seg(0.7, 2.6, '#f4f1e6');                                                // đầu nối trắng
+  seg(0, 0.7, '#3f93d6');                                                  // đầu gậy xanh (phấn)
+  seg(96, 98.5, '#c9a24a'); seg(99.5, 100.4, '#c9a24a');                   // vòng trang trí
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = Math.max(1, 0.28 * S);   // vệt sáng dọc thân gậy
+  c.beginPath(); const h0 = pt(3, wAt(3) * 0.45), h1 = pt(150, wAt(150) * 0.45); c.moveTo(h0[0], h0[1]); c.lineTo(h1[0], h1[1]); c.stroke();
+  c.restore();
+}
+/* quãng kéo lại của gậy (điểm ảnh) theo thời gian trước cú đánh: kéo ra, nghỉ một nhịp rồi đẩy tới */
+function pullAt(k, pw) {
+  const rest = R * S * 1.7 + pw * 26 * S, back = rest + 7 * S, hit = R * S * 1.03;
+  if (k <= 0) return rest;
+  if (k < 0.45) { const u = k / 0.45; return rest + (back - rest) * (1 - (1 - u) * (1 - u)); }
+  if (k < 0.65) return back;
+  const u = Math.min(1, (k - 0.65) / 0.35);
+  return back - (back - hit) * u * u;
 }
 const toScr = (dx, dy) => [dy, -dx];                           // vector (x,y trên bàn) → vector trên màn hình
 function viewPos(bi) {
@@ -267,10 +309,16 @@ export function biDraw() {
   if (mine && bi.hand === 'kitchen') { c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(sx(0), sy(HEAD_X), W * S, HEAD_X * S); }
   /* bi rơi lỗ: thu nhỏ dần */
   const an = G.biAnim;
-  if (an) for (const p of an.sim.potted) { const k = (an.sim.t - p.t) / 0.22; if (k < 1) { const P = POCKETS[p.pocket]; drawBall(c, p.id, sx(P[1]), sy(P[0]), r * (1 - 0.6 * k), 1 - k); } }
+  if (an) for (const p of an.sim.potted) { const k = (an.sim.t - p.t) / 0.22; if (k < 1) { const P = POCKETS[p.pocket]; drawBall(c, p.id, sx(P[1]), sy(P[0]), r, 1 - k, 1 - 0.6 * k); } }
+  /* cú đánh đang diễn ra: cơ kéo lại, đẩy tới, mờ dần */
+  if (an && an.shot.from[0]) {
+    const cu0 = an.shot.from[0], [vx, vy] = toScr(an.shot.dx, an.shot.dy), now = performance.now();
+    const k = an.hit ? 1 : (now - an.t0) / (PRE * 1000), lat = (an.shot.sa || 0) * 0.5 * R * S;
+    drawCue(c, sx(cu0[1]), sy(cu0[0]), vx, vy, an.hit ? R * S * 1.03 : pullAt(k, an.shot.pw), lat, an.hit ? 1 - (now - an.hitT) / (POST * 1000) : 1);
+  }
   /* đường ngắm và gậy */
   if (mine && pos[0]) {
-    const a = aimOf(bi), cu = pos[0], cx = sx(cu[1]), cy = sy(cu[0]), pw = (G.biPow == null ? 0.5 : G.biPow);
+    const a = aimOf(bi), cu = pos[0], cx = sx(cu[1]), cy = sy(cu[0]), pw = (G.biPow == null ? 0.5 : G.biPow), sp = G.biSpin || { a: 0, b: 0 };
     const ln = aimLine(pos, a.dx, a.dy);
     if (ln) {
       const ex = sx(cu[1] + a.dy * ln.t), ey = sy(cu[0] + a.dx * ln.t);
@@ -278,7 +326,14 @@ export function biDraw() {
       c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(ex, ey, r, 0, 6.2832); c.stroke();
       if (ln.hit >= 0) {
         const op = pos[ln.hit];
-        c.lineWidth = 2.2; c.strokeStyle = 'rgba(255,214,80,.95)'; c.beginPath(); c.moveTo(sx(op[1]), sy(op[0])); c.lineTo(sx(op[1] + ln.oy * 30), sy(op[0] + ln.ox * 30)); c.stroke();
+        /* lỗ mà bi đích đang hướng tới (nếu đúng miệng lỗ) thì sáng lên */
+        let hp = null, hd = 1e9;
+        for (const P of POCKETS) { const wx = P[0] - op[0], wy = P[1] - op[1], pr = wx * ln.ox + wy * ln.oy; if (pr <= 0) continue; const perp = Math.abs(wx * ln.oy - wy * ln.ox); if (perp < P[2] - 0.25 * R && pr < hd) { hd = pr; hp = P; } }
+        if (hp) {
+          const gx = sx(hp[1]), gy = sy(hp[0]);
+          c.save(); c.shadowColor = 'rgba(255,214,80,.95)'; c.shadowBlur = 10; c.lineWidth = 2.4; c.strokeStyle = 'rgba(255,214,80,.95)'; c.beginPath(); c.arc(gx, gy, (hp[2] + 1.2) * S, 0, 6.2832); c.stroke(); c.restore();
+        }
+        c.lineWidth = 2.2; c.strokeStyle = 'rgba(255,214,80,.95)'; c.beginPath(); c.moveTo(sx(op[1]), sy(op[0])); c.lineTo(sx(op[1] + ln.oy * 34), sy(op[0] + ln.ox * 34)); c.stroke();
         c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(ex, ey); c.lineTo(sx(ln.gy + ln.ty * 16), sy(ln.gx + ln.tx * 16)); c.stroke();
       } else {                                                           // chạm băng: vẽ thêm đoạn nảy lại
         let rdx = a.dx, rdy = a.dy;
@@ -286,16 +341,12 @@ export function biDraw() {
         if (ln.gy <= R + 1e-6 || ln.gy >= W - R - 1e-6) rdy = -rdy;
         const tmp = pos.slice(); tmp[0] = [ln.gx, ln.gy];
         const l2 = aimLine(tmp, rdx, rdy);
-        if (l2) { const tt = Math.min(l2.t, 70); c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.moveTo(ex, ey); c.lineTo(sx(ln.gy + rdy * tt), sy(ln.gx + rdx * tt)); c.stroke(); }
+        if (l2 && !(Math.abs(sp.a) > 0.15)) { const tt = Math.min(l2.t, 70); c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.moveTo(ex, ey); c.lineTo(sx(ln.gy + rdy * tt), sy(ln.gx + rdx * tt)); c.stroke(); }
       }
     }
     /* gậy */
-    const [vx, vy] = toScr(a.dx, a.dy), pull = r * 1.6 + pw * 26 * S, len = 150 * S;
-    const x0 = cx - vx * pull, y0 = cy - vy * pull, x1 = x0 - vx * len, y1 = y0 - vy * len;
-    const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#e9dcb5'); g.addColorStop(0.08, '#d1a35f'); g.addColorStop(0.7, '#7b4a22'); g.addColorStop(1, '#2d1a0d');
-    const nx = -vy, ny = vx, w0 = 0.55 * S, w1 = 1.5 * S;
-    c.fillStyle = g; c.beginPath(); c.moveTo(x0 + nx * w0, y0 + ny * w0); c.lineTo(x1 + nx * w1, y1 + ny * w1); c.lineTo(x1 - nx * w1, y1 - ny * w1); c.lineTo(x0 - nx * w0, y0 - ny * w0); c.closePath(); c.fill();
-    c.fillStyle = '#4aa3df'; c.beginPath(); c.arc(x0, y0, w0 * 0.95, 0, 6.2832); c.fill();
+    const [vx, vy] = toScr(a.dx, a.dy);
+    drawCue(c, cx, cy, vx, vy, pullAt(0, pw), sp.a * 0.5 * R * S, 1);
   }
   /* các bi */
   for (let k = 15; k >= 0; k--) { const p = pos[k]; if (p) drawBall(c, k, sx(p[1]), sy(p[0]), r); }
@@ -311,14 +362,24 @@ function logical(e) {
   const px = (e.clientX - b.left) * (cv.clientWidth / b.width), py = (e.clientY - b.top) * (cv.clientHeight / b.height);
   return [L + M - py / S, px / S - M];
 }
-function dragMove(p) {
-  const bi = G.st.bi; if (!bi) return;
-  if (G.biDrag === 'cue') {
+const aimAngle = (a) => Math.atan2(-a.dx, a.dy);                          // hướng ngắm trên màn hình (rad)
+const aimFromAngle = (th) => ({ dx: -Math.sin(th), dy: Math.cos(th) });
+const wrapPi = (x) => (x > Math.PI ? x - 2 * Math.PI : x < -Math.PI ? x + 2 * Math.PI : x);
+function aimAt(bi, p) {
+  const cu = curCue(bi), dx = p[0] - cu[0], dy = p[1] - cu[1], n = Math.hypot(dx, dy);
+  if (n > R * 1.2) G.biAim = { dx: dx / n, dy: dy / n };
+}
+function dragMove(p, e) {
+  const bi = G.st.bi, dr = G.biDrag; if (!bi || !dr) return;
+  if (dr.mode === 'cue') {
     const np = nearestPlace(bi.pos, p[0], p[1], bi.hand);
     if (np) G.biCue = np;
-  } else {
-    const cu = curCue(bi), dx = p[0] - cu[0], dy = p[1] - cu[1], n = Math.hypot(dx, dy);
-    if (n > R * 1.2) G.biAim = { dx: dx / n, dy: dy / n };
+  } else if (!dr.rel) aimAt(bi, p);
+  else {
+    /* kéo quanh bi cái: xoay ngắm đúng bằng góc ngón tay đã quay (ngón càng xa bi cái càng mịn, và ngón tay không che đường ngắm) */
+    const cu = curCue(bi), b = $('#biCv').getBoundingClientRect(), k = $('#biCv').clientWidth / b.width;
+    const fx = (e.clientX - b.left) * k - sx(cu[1]), fy = (e.clientY - b.top) * k - sy(cu[0]);
+    if (Math.hypot(fx, fy) > 18) G.biAim = aimFromAngle(dr.a0 + wrapPi(Math.atan2(fy, fx) - dr.f0));
   }
   biDraw();
 }
@@ -328,12 +389,25 @@ function bindCanvas() {
     if (!canAim()) return;
     const bi = G.st.bi, p = logical(e), cu = curCue(bi);
     try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-    G.biDrag = bi.hand && Math.hypot(p[0] - cu[0], p[1] - cu[1]) <= 4.2 * R ? 'cue' : 'aim';
-    dragMove(p); e.preventDefault();
+    if (bi.hand && Math.hypot(p[0] - cu[0], p[1] - cu[1]) <= 4.2 * R) G.biDrag = { mode: 'cue' };
+    else {
+      const b = cv.getBoundingClientRect(), k = cv.clientWidth / b.width;
+      const fx = (e.clientX - b.left) * k - sx(cu[1]), fy = (e.clientY - b.top) * k - sy(cu[0]), far = Math.hypot(fx, fy) > 34;
+      G.biDrag = { mode: 'aim', rel: far, a0: aimAngle(aimOf(bi)), f0: Math.atan2(fy, fx), x0: e.clientX, y0: e.clientY, t0: Date.now(), moved: false, p0: p };
+      if (!far) aimAt(bi, p);                                                  // chạm sát bi cái: ngắm thẳng về phía ngón tay như cũ
+    }
+    dragMove(p, e); e.preventDefault();
   });
-  cv.addEventListener('pointermove', (e) => { if (G.biDrag) { dragMove(logical(e)); e.preventDefault(); } });
-  const end = () => { G.biDrag = null; };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointermove', (e) => {
+    const dr = G.biDrag; if (!dr) return;
+    if (dr.mode === 'aim' && !dr.moved && Math.hypot(e.clientX - dr.x0, e.clientY - dr.y0) > 7) dr.moved = true;
+    dragMove(logical(e), e); e.preventDefault();
+  });
+  const end = (e) => {
+    const dr = G.biDrag; G.biDrag = null;
+    if (dr && dr.mode === 'aim' && dr.rel && !dr.moved && Date.now() - dr.t0 < 350 && G.st.bi && canAim()) { aimAt(G.st.bi, dr.p0); biDraw(); }   // chạm nhanh một điểm: ngắm thẳng vào điểm đó
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', () => { G.biDrag = null; });
 }
 /* nút tinh chỉnh góc ◀ ▶ (giữ để xoay liên tục) và thanh lực */
 function nudge(dir) {
@@ -352,15 +426,64 @@ document.addEventListener('pointerdown', (e) => {
 });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => document.addEventListener(t, () => { clearTimeout(holdT); clearInterval(holdI); }, true));
 document.addEventListener('input', (e) => {
-  if (e.target && e.target.id === 'biPow') { G.biPow = Number(e.target.value) / 100; biDraw(); }
+  if (e.target && e.target.id === 'biPow') { G.biPow = Number(e.target.value) / 100; const t = $('#biPct'); if (t) t.textContent = e.target.value + '%'; biDraw(); }
 });
+
+/* ---------- chọn điểm đánh vào bi cái (cao / thấp / trái / phải) ---------- */
+const SPIN_LIM = 0.72;                                        // vòng giới hạn vẽ trên hình bi cái (đánh quá mép dễ trượt cơ)
+let spinM = null, spinDrag = false;
+function spinText(sp) {
+  const a = sp.a, b = sp.b;
+  if (Math.hypot(a, b) < 0.12) return 'Đánh giữa bi: bi đi thẳng. Đánh gần thì bi cái đứng lại, đánh xa thì chạy theo một chút.';
+  const t = [];
+  if (b > 0.2) t.push(b > 0.65 ? 'cao nhiều: bi cái chạy theo mạnh sau va chạm' : 'cao: bi cái chạy theo sau va chạm');
+  if (b < -0.2) t.push(b < -0.65 ? 'thấp nhiều: bi cái kéo lùi mạnh sau va chạm' : 'thấp: bi cái kéo lùi sau va chạm');
+  if (a > 0.2) t.push('lệch phải: bi nảy băng lệch góc đi');
+  if (a < -0.2) t.push('lệch trái: bi nảy băng lệch góc đi');
+  return 'Đánh ' + t.join('; ') + '.';
+}
+function paintSpinOne(cv) {
+  if (!cv) return;
+  const css = cv.clientWidth, d = dpr(); if (!css) return;
+  const need = Math.round(css * d); if (cv.width !== need) { cv.width = need; cv.height = need; }
+  const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, css, css);
+  if (!spinM) { spinM = oriNew(); spinOri(spinM, 0.55, 0.7, 0.25, 1); }
+  const r = css / 2 - 1.5, cx = css / 2, big = css > 80, sp = G.biSpin || { a: 0, b: 0 };
+  const bs = ballSprite(0, spinM, r * d, 1, 'w'), w = bs.n / d;
+  c.drawImage(bs.cv, cx - w / 2, cx - w / 2, w, w);
+  c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.arc(cx, cx, r * SPIN_LIM, 0, 6.2832); c.stroke(); c.setLineDash([]);
+  if (big) { c.beginPath(); c.moveTo(cx - r * SPIN_LIM, cx); c.lineTo(cx + r * SPIN_LIM, cx); c.moveTo(cx, cx - r * SPIN_LIM); c.lineTo(cx, cx + r * SPIN_LIM); c.stroke(); }
+  const px = cx + sp.a * SPIN_LIM * r, py = cx - sp.b * SPIN_LIM * r;
+  c.fillStyle = '#e23b3b'; c.strokeStyle = '#fff'; c.lineWidth = big ? 2 : 1.4; c.beginPath(); c.arc(px, py, big ? r * 0.11 : r * 0.17, 0, 6.2832); c.fill(); c.stroke();
+}
+function paintSpin() {
+  paintSpinOne($('#biSpinCv')); paintSpinOne($('#biPopCv'));
+  const t = $('#biPopTxt'); if (t) t.textContent = spinText(G.biSpin || { a: 0, b: 0 });
+  const btn = $('#biSpinBtn'); if (btn) btn.classList.toggle('set', !!G.biSpin && Math.hypot(G.biSpin.a, G.biSpin.b) >= 0.12);
+}
+function spinPick(e) {
+  const cv = $('#biPopCv'); if (!cv) return;
+  const b = cv.getBoundingClientRect();
+  let x = (((e.clientX - b.left) / b.width) * 2 - 1) / SPIN_LIM, y = -(((e.clientY - b.top) / b.height) * 2 - 1) / SPIN_LIM;
+  const rr = Math.hypot(x, y); if (rr > 1) { x /= rr; y /= rr; }
+  if (rr < 0.08) { x = 0; y = 0; }                             // gần tâm thì hút về giữa
+  G.biSpin = { a: Math.round(x * 100) / 100, b: Math.round(y * 100) / 100 };
+  paintSpin(); biDraw();
+}
+document.addEventListener('pointerdown', (e) => {
+  const cv = e.target.closest && e.target.closest('#biPopCv'); if (!cv || !canAim()) return;
+  spinDrag = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  spinPick(e); e.preventDefault();
+});
+document.addEventListener('pointermove', (e) => { if (spinDrag) { spinPick(e); e.preventDefault(); } });
+['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, () => { spinDrag = false; }));
 window.addEventListener('resize', () => { if ($('#biCv')) { biFit(); biDraw(); } });
 if (typeof ResizeObserver !== 'undefined') { const bar = $('#rKinhBar'); if (bar) new ResizeObserver(() => { if ($('#biCv') && !$('#rBI').hidden) { biFit(); biDraw(); } }).observe(bar); }
 
 function biShoot() {
   const st = G.st, bi = st.bi;
   if (!bi || !canAim()) return;
-  const a = aimOf(bi), msg = { t: 'bishot', dx: a.dx, dy: a.dy, pw: G.biPow == null ? 0.5 : G.biPow };
+  const a = aimOf(bi), sp = G.biSpin || { a: 0, b: 0 }, msg = { t: 'bishot', dx: a.dx, dy: a.dy, pw: G.biPow == null ? 0.5 : G.biPow, sa: sp.a, sb: sp.b };
   if (bi.hand) { const c = curCue(bi); msg.cx = c[0]; msg.cy = c[1]; }
   G.biWait = true;
   clearTimeout(G.biWaitT); G.biWaitT = setTimeout(() => { if (G.biWait) { G.biWait = false; refresh(); } }, 3500);
@@ -427,11 +550,17 @@ export function resultText(st) {
   const nm = nameOfSeat(st, bi);
   return describe(bi, nm);
 }
-const BAR_HTML = `<div class="bibar"><p class="bihint" id="biHint"></p><div class="bictl">
+const BAR_HTML = `<div class="bibar"><div class="bipop" id="biPop" hidden>
+    <canvas id="biPopCv" class="bipopcv" aria-label="Chọn điểm đánh vào bi cái"></canvas>
+    <p class="bipoptxt" id="biPopTxt"></p>
+    <div class="bipopbtn"><button class="ghostbtn" data-act="bispinreset">Về giữa</button><button class="btn" data-act="bispinclose">Xong</button></div></div>
+  <p class="bihint" id="biHint"></p>
+  <div class="bictl">
+  <button class="bispinbtn" id="biSpinBtn" data-act="bispin" aria-label="Chọn điểm đánh vào bi cái (xoáy)"><canvas id="biSpinCv"></canvas><small>xoáy</small></button>
   <button class="bifine" data-hold="-1" aria-label="Xoay ngắm sang trái">◀</button>
   <input id="biPow" class="bipow" type="range" min="1" max="100" value="50" aria-label="Lực đánh">
   <button class="bifine" data-hold="1" aria-label="Xoay ngắm sang phải">▶</button>
-  <button class="btn" data-act="bishoot" id="biGo">ĐÁNH</button></div></div>`;
+  <button class="btn" data-act="bishoot" id="biGo"><span>ĐÁNH</span><small id="biPct">50%</small></button></div></div>`;
 export function renderBIBar(bar) {
   const st = G.st, bi = st.bi;
   if (!bi) { bar.innerHTML = ''; bar.dataset.k = ''; return; }
@@ -443,14 +572,17 @@ export function renderBIBar(bar) {
   else if (G.biWait) line = 'Đang đánh…';
   else if (mine) {
     const h = hintFor(bi);
-    line = `<b>Tới lượt bạn</b>${bi.hand ? (bi.hand === 'kitchen' ? ' · kéo bi cái để đặt sau vạch' : ' · được cầm bi: kéo bi cái đặt chỗ nào cũng được') : ''}${h ? '<br><small>' + esc(h) + '</small>' : ''}`;
+    const hd = bi.hand ? (bi.hand === 'kitchen' ? 'kéo bi cái để đặt sau vạch' : 'được cầm bi: kéo bi cái đặt chỗ nào cũng được') : '';
+    line = `<b>Tới lượt bạn</b>${hd || h ? '<small>' + esc(hd) + (hd && h ? ' · ' : '') + esc(h) + '</small>' : ''}`;
   } else {
     const p = playerOf(st, bi.seats[bi.turn]);
     line = 'Chờ ' + esc(nm(bi.turn)) + (p.bot ? ' suy nghĩ…' : ' đánh…');
   }
   const hint = $('#biHint'); if (hint && hint.dataset.h !== line) { hint.dataset.h = line; hint.innerHTML = line; }
-  bar.querySelectorAll('.bifine,#biGo').forEach((b) => { b.disabled = !ready; });
-  const pw = $('#biPow'); if (pw) { pw.disabled = !ready; const v = String(Math.round((G.biPow == null ? 0.5 : G.biPow) * 100)); if (pw.value !== v && document.activeElement !== pw) pw.value = v; }
+  bar.querySelectorAll('.bifine,#biGo,#biSpinBtn').forEach((b) => { b.disabled = !ready; });
+  const pop = $('#biPop'); if (pop && !ready) pop.hidden = true;
+  const pw = $('#biPow'); if (pw) { pw.disabled = !ready; const v = String(Math.round((G.biPow == null ? 0.5 : G.biPow) * 100)); if (pw.value !== v && document.activeElement !== pw) pw.value = v; const t = $('#biPct'); if (t) t.textContent = v + '%'; }
+  paintSpin();
 }
 export function renderLobbyBI(st, host) {
   const off = st.players.some((p) => !p.online && !p.bot), n = st.players.length, mode = st.biMode === '9' ? '9' : '8', pref = st.biPref || 'h';
@@ -466,7 +598,8 @@ export function renderLobbyBI(st, host) {
   $('#rLobby').innerHTML = `
     <details class="card how"><summary>Luật Bi-a ${MODE_NAME[mode]} (chạm để xem)</summary>${mode === '9' ? rules9 : rules8}
       <ol start="9"><li>Phạm lỗi gồm: bi cái rơi lỗ, không chạm bi nào, chạm sai bi trước, hoặc sau khi chạm không có bi nào xuống lỗ hay chạm băng. Phạm lỗi thì đối thủ được cầm bi cái và đặt ở bất cứ đâu.</li>
-      <li>Cách đánh: kéo ngón tay trên bàn để ngắm (nút ◀ ▶ để chỉnh nhẹ góc), kéo thanh trượt để chọn lực rồi bấm ĐÁNH. Được cầm bi thì kéo bi cái sang chỗ muốn đặt.</li></ol></details>
+      <li>Cách đánh: kéo ngón tay quanh bi cái để xoay ngắm (ngón càng xa bi cái thì xoay càng mịn, ngón tay cũng không che đường ngắm), chạm nhanh một điểm để ngắm thẳng vào đó, nút ◀ ▶ để chỉnh nhẹ. Kéo thanh trượt để chọn lực rồi bấm ĐÁNH. Được cầm bi thì kéo bi cái sang chỗ muốn đặt.</li>
+      <li>Xoáy: chạm vào hình bi cái nhỏ cạnh thanh lực để chọn điểm cơ chạm. Đánh cao thì bi cái chạy theo sau va chạm, đánh thấp thì kéo lùi, đánh lệch trái/phải thì bi nảy băng lệch góc đi. Mỗi cú đều trở về đánh giữa bi.</li></ol></details>
     ${host ? `<div class="card"><h3>Kiểu chơi</h3>
       <div class="segs"><button class="seg${mode === '8' ? ' on' : ''}" data-act="bimode" data-v="8">8 bi</button><button class="seg${mode === '9' ? ' on' : ''}" data-act="bimode" data-v="9">9 bi</button></div>
       <h3 style="margin-top:14px">Ai phá bi trước</h3>
@@ -501,6 +634,9 @@ registerGame({
   hostMessage: biHostMessage,
   actions: {
     bishoot() { biShoot(); },
+    bispin() { const pop = $('#biPop'); if (!pop || !canAim()) return; pop.hidden = !pop.hidden; paintSpin(); },
+    bispinreset() { G.biSpin = null; paintSpin(); biDraw(); },
+    bispinclose() { const pop = $('#biPop'); if (pop) pop.hidden = true; },
     bimode(b) { if (G.role === 'host') { G.st.biMode = b.dataset.v === '9' ? '9' : '8'; broadcast(); } },
     bipref(b) { if (G.role === 'host') { G.st.biPref = b.dataset.v; broadcast(); } },
     botadd() { hostAddBot(); },

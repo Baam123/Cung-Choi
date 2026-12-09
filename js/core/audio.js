@@ -130,11 +130,11 @@ export function makeEngine(ctx, dest) {
     },
     turn(t) { tone({ f: 880, t, dur: 0.16, vol: 0.16 }); tone({ f: 1318.5, t: t + 0.1, dur: 0.28, vol: 0.16 }); },
     react(t) { tone({ f: 420, to: 1200, t, dur: 0.06, vol: 0.18 }); },
-    tock(t) {            // bi chạm bi: "cạch"
-      noise({ t, dur: 0.035, vol: 0.16, type: 'bandpass', f: 2600, q: 2 });
-      tone({ f: 1500, to: 800, t, dur: 0.04, type: 'triangle', vol: 0.14 });
+    tock(t, k = 1) {     // bi chạm bi: "cạch" (k = độ mạnh 0..1: va chạm nhẹ thì nhỏ và trầm hơn)
+      noise({ t, dur: 0.035, vol: 0.05 + 0.13 * k, type: 'bandpass', f: 1900 + 900 * k, q: 2 });
+      tone({ f: 1100 + 500 * k, to: 600 + 250 * k, t, dur: 0.04, type: 'triangle', vol: 0.04 + 0.12 * k });
     },
-    rail(t) { tone({ f: 240, to: 120, t, dur: 0.06, type: 'triangle', vol: 0.13 }); noise({ t, dur: 0.04, vol: 0.05, type: 'lowpass', f: 900 }); },
+    rail(t, k = 1) { tone({ f: 210 + 50 * k, to: 100 + 30 * k, t, dur: 0.06, type: 'triangle', vol: 0.04 + 0.11 * k }); noise({ t, dur: 0.04, vol: 0.02 + 0.04 * k, type: 'lowpass', f: 900 }); },
     pocket(t) {          // bi rơi lỗ: "bịch" rồi lăn trong lỗ
       tone({ f: 190, to: 70, t, dur: 0.2, vol: 0.26 });
       noise({ t, dur: 0.16, vol: 0.08, type: 'lowpass', f: 700 });
@@ -147,10 +147,10 @@ export function makeEngine(ctx, dest) {
     g.setTargetAtTime(base * 0.35, t, 0.04);
     g.setTargetAtTime(base, t + dur, 0.35);
   }
-  function sfx(name, t) {
+  function sfx(name, t, k) {
     const f = SFX[name]; if (!f) return;
     const at = t == null ? ctx.currentTime + 0.005 : t;
-    f(at);
+    f(at, k);
     if (DUCKS[name]) duck(at, DUCKS[name]);
   }
 
@@ -344,12 +344,12 @@ export const Snd = {
     } catch (e) { }
     this.musicSync();
   },
-  sfx(name) {
+  sfx(name, k) {
     if (!G.set.sfx) return;
     this.log.push(name); if (this.log.length > 300) this.log.shift();
     if (!this.unlocked) return;          // trình duyệt chỉ cho phát sau lần chạm đầu tiên
     const e = this.ensure(); if (!e) return;
-    try { if (this.ctx.state === 'suspended') this.ctx.resume(); e.sfx(name); } catch (er) { }
+    try { if (this.ctx.state === 'suspended') this.ctx.resume(); e.sfx(name, null, k); } catch (er) { }
   },
   musicSync() {
     if (!this.unlocked) return;
