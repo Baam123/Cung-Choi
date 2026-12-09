@@ -145,13 +145,13 @@ export function cvOnState(st) {
   if (!cv) { G.cvAnim = null; G.cvAnimId = null; G.lastPhase = st.phase; return; }
   const fresh = !prev || prev.round !== st.round;
   const id = cv.last ? cv.last.id : 0;
-  if (fresh) { G.cvAnim = null; G.cvSel = -1; G.cvPromo = null; if (st.phase === 'playing' && !cv.moves.length) Snd.sfx('deal'); }
+  if (fresh) { G.cvAnim = null; G.cvSel = -1; G.cvPromo = null; if (st.phase === 'playing' && !cv.moves.length) Snd.sfx('setup'); }
   else if (id !== prev.id) {
     G.cvSel = -1; G.cvPromo = null;
     if (cv.last) {
       if (animOn()) { G.cvAnim = cv.last; G.cvAnimUntil = performance.now() + 450; }
       const pos = parseFEN(cv.fen);
-      Snd.sfx(inCheck(pos) ? 'react' : cv.last.cap !== '.' ? 'chat' : 'click');
+      Snd.sfx(inCheck(pos) ? 'check' : cv.last.cap !== '.' ? 'take' : 'piece');
       const mine = colorOfCid(cv, G.cid);
       if (mine && st.phase === 'playing' && !cv.over && pos.turn === mine) { setTimeout(() => Snd.sfx('turn'), 300); vibrate(40); }   // đối thủ vừa đi: tới lượt mình
     }
@@ -346,7 +346,7 @@ registerGame({
         return true;
       }
     }
-    if (pos.b[sq] !== '.' && legal.some((m) => m.f === sq)) { G.cvSel = G.cvSel === sq ? -1 : sq; Snd.sfx('select'); }
+    if (pos.b[sq] !== '.' && legal.some((m) => m.f === sq)) { G.cvSel = G.cvSel === sq ? -1 : sq; Snd.sfx('lift'); }
     else G.cvSel = -1;
     refresh();
     return true;

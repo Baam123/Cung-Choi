@@ -184,9 +184,9 @@ export function ccOnState(st) {
   G.ccPrev = cur;
   if (cc && cur) {
     const fresh = !prev || prev.round !== cur.round;
-    if (fresh) { Snd.sfx('deal'); G.ccSel = null; }
+    if (fresh) { Snd.sfx('setup'); G.ccSel = null; }
     else if (cur.moves !== prev.moves && cc.last) {
-      Snd.sfx(cc.last.caps.length ? 'chat' : 'click');
+      Snd.sfx(cc.last.caps.length ? 'chop' : 'piece');
       if (cc.last.caps.length) {                       // ăn quân: chữ -N bay lên ở chỗ quân vừa đến
         const n = cc.last.caps.length, to = cc.last.to;
         setTimeout(() => fxFloat(document.querySelector('#ccBoard .ccp[data-at="' + to + '"]') || $('#ccBoard'), '⚔ −' + n, 'neg'), 330);
@@ -216,7 +216,7 @@ registerGame({
     const d = e.target.closest('#ccBoard .ccd[data-i]');
     if (d) { ccMove(+d.dataset.i); return true; }
     const p = e.target.closest('#ccBoard .ccp');
-    if (p && p.classList.contains('can')) { const at = +p.dataset.at; G.ccSel = G.ccSel === at ? null : at; Snd.sfx('select'); renderCC(); renderActionBar(); return true; }
+    if (p && p.classList.contains('can')) { const at = +p.dataset.at; G.ccSel = G.ccSel === at ? null : at; Snd.sfx('lift'); renderCC(); renderActionBar(); return true; }
     return false;
   },
   actions: {

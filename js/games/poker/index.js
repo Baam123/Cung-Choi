@@ -194,10 +194,10 @@ export function pkOnState(st) {
   G.pkPrev = cur;
   if (!pk) { G.lastPhase = st.phase; return; }
   const fresh = !prev || prev.round !== cur.round, snd = [];
-  if (fresh) snd.push('deal');
+  if (fresh) snd.push('cardDeal');
   else {
-    if (prev.seq !== cur.seq && pk.last) snd.push(pk.last.allin ? 'kinh' : { fold: 'pass', check: 'click', call: 'play', raise: 'chat' }[pk.last.act] || 'play');
-    if (cur.board > prev.board) snd.push('deal');
+    if (prev.seq !== cur.seq && pk.last) snd.push(pk.last.allin ? 'allin' : { fold: 'cardPass', check: 'knock', call: 'chips', raise: 'chipsbig' }[pk.last.act] || 'chips');
+    if (cur.board > prev.board) snd.push(cur.board - prev.board >= 2 ? 'cardDeal' : 'cardflick');
   }
   snd.forEach((nm) => Snd.sfx(nm));
   if (st.phase === 'playing' && pk.turn === G.cid && (fresh || prev.turn !== G.cid || prev.seq !== cur.seq)) { setTimeout(() => Snd.sfx('turn'), 450); vibrate(40); }

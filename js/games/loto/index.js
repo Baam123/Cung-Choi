@@ -108,8 +108,8 @@ export function renderBoard() {
 export function tapCell(n, el) {
   if (G.st.phase !== 'playing') return;
   const mk = new Set(G.my.marked);
-  if (mk.has(n)) { mk.delete(n); Snd.sfx('unmark'); }
-  else if (G.st.called.includes(n)) { mk.add(n); Snd.sfx('mark'); }
+  if (mk.has(n)) { mk.delete(n); Snd.sfx('daubOff'); }
+  else if (G.st.called.includes(n)) { mk.add(n); Snd.sfx('daub'); }
   else {
     toast('Số ' + n + ' chưa được hô'); vibrate(60); Snd.sfx('err');
     if (el) { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 350); }
@@ -152,7 +152,7 @@ export function lotoOnState(st) {
   const justEnded = sameRound && G.lastPhase === 'playing' && st.phase === 'ended' && st.winner;
   if (!sameRound && st.phase === 'playing' && !st.called.length) Snd.sfx('start');
   if (isNew && st.last != null) {
-    G.popNext = true; vibrate(40); Snd.sfx('ball');
+    G.popNext = true; vibrate(40); Snd.sfx('ballDraw');
     { const ball = st.last; setTimeout(() => Say.speak(ball), 700); }
   }
   if (justEnded) { vibrate([80, 60, 80]); confetti(); Snd.sfx(st.winner.cid === G.cid ? 'kinh' : 'other'); }

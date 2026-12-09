@@ -253,7 +253,8 @@ export function xdOnState(st) {
   const xd = st.xd;
   if (st.phase === 'lobby') G.xdHand = G.role === 'host' ? G.xdHand : [];
   const snd = xdSounds(G.xdPrev, st, G.cid); G.xdPrev = xdSnap(st);
-  snd.forEach((nm) => { const d = nm === 'turn' ? 450 : 0; if (d) setTimeout(() => Snd.sfx(nm), d); else Snd.sfx(nm); });
+  const CARD = { deal: 'cardDeal', play: 'cardflick', pass: 'knock' };         // tên chung -> tiếng chia/rút bài, dằn bài
+  snd.forEach((nm) => { const d = nm === 'turn' ? 450 : 0, s = CARD[nm] || nm; if (d) setTimeout(() => Snd.sfx(s), d); else Snd.sfx(s); });
   if (G.lastPhase === 'playing' && st.phase === 'ended' && xd && xd.results) {
     const iWon = snd.includes('win'); if (iWon) { vibrate([80, 60, 80]); confetti(); }
   }

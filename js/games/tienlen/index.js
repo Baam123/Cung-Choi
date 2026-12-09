@@ -200,7 +200,7 @@ export function tlToggle(id) {
   if (st.game !== 'tienlen' || st.phase !== 'playing' || !myHand().includes(id)) return;
   const i = G.tlSel.indexOf(id);
   if (i >= 0) G.tlSel.splice(i, 1); else G.tlSel.push(id);
-  Snd.sfx('select');
+  Snd.sfx('cardPick');
   renderTL(); renderActionBar();
 }
 export function tlPlay() {
@@ -239,7 +239,8 @@ export function tlOnState(st) {
   const tl = st.tl;
   if (st.phase === 'lobby') G.tlSel = [];
   const snd = tlSounds(G.tlPrev, st, G.cid); G.tlPrev = tlSnap(st);
-  snd.forEach((nm) => { const d = nm === 'turn' ? (snd[0] === 'deal' ? 650 : 320) : 0; if (d) setTimeout(() => Snd.sfx(nm), d); else Snd.sfx(nm); });
+  const CARD = { deal: 'cardDeal', play: 'cardPlay', pass: 'cardPass' };      // tên chung -> tiếng lá bài
+  snd.forEach((nm) => { const d = nm === 'turn' ? (snd[0] === 'deal' ? 650 : 320) : 0, s = CARD[nm] || nm; if (d) setTimeout(() => Snd.sfx(s), d); else Snd.sfx(s); });
   if (G.lastPhase === 'playing' && st.phase === 'ended' && tl && tl.winner) { vibrate([80, 60, 80]); confetti(); }
   if (st.phase === 'playing' && tl && tl.turn === G.cid && G.lastTurn !== G.cid) vibrate(40);
   G.lastTurn = st.phase === 'playing' && tl ? tl.turn : null;

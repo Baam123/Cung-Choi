@@ -83,6 +83,13 @@ export function makeEngine(ctx, dest) {
     src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
   }
 
+  // một viên sỏi nhỏ chạm mặt gỗ: v = độ to, f0 = độ trong (cao thấp), mỗi viên lệch nhẹ để nghe tự nhiên
+  function pebble(t, v = 1, f0 = 3200) {
+    const f = f0 * rnd(0.8, 1.25);
+    noise({ t, dur: 0.018, vol: 0.15 * v, type: 'bandpass', f, q: 3, a: 0.001 });
+    tone({ f: f * 0.55, to: f * 0.4, t, dur: 0.022, vol: 0.09 * v, a: 0.001 });
+  }
+
   /* ---------------- hiệu ứng ---------------- */
   const SFX = {
     click(t) { tone({ f: 1500, to: 900, t, dur: 0.035, type: 'triangle', vol: 0.14 }); },
@@ -130,15 +137,199 @@ export function makeEngine(ctx, dest) {
     },
     turn(t) { tone({ f: 880, t, dur: 0.16, vol: 0.16 }); tone({ f: 1318.5, t: t + 0.1, dur: 0.28, vol: 0.16 }); },
     react(t) { tone({ f: 420, to: 1200, t, dur: 0.06, vol: 0.18 }); },
-    tock(t, k = 1) {     // bi chạm bi: "cạch" (k = độ mạnh 0..1: va chạm nhẹ thì nhỏ và trầm hơn)
-      noise({ t, dur: 0.035, vol: 0.05 + 0.13 * k, type: 'bandpass', f: 1900 + 900 * k, q: 2 });
-      tone({ f: 1100 + 500 * k, to: 600 + 250 * k, t, dur: 0.04, type: 'triangle', vol: 0.04 + 0.12 * k });
+
+    /* ---- Bi-a ---- (k = độ mạnh 0..1: nhẹ thì nhỏ và trầm hơn) */
+    cue(t, k = 1) {      // đầu cơ da chạm bi cái: "tạch" khô, kèm tiếng thân cơ gỗ
+      noise({ t, dur: 0.012, vol: 0.07 + 0.13 * k, type: 'bandpass', f: 3600, q: 1.4, a: 0.001 });
+      tone({ f: 2300 + 500 * k, to: 1400, t, dur: 0.03, type: 'triangle', vol: 0.03 + 0.09 * k, a: 0.001 });
+      tone({ f: 310, to: 150, t, dur: 0.08, vol: 0.05 + 0.13 * k, a: 0.002 });
+      noise({ t, dur: 0.05, vol: 0.015 + 0.035 * k, type: 'lowpass', f: 1100 });
     },
-    rail(t, k = 1) { tone({ f: 210 + 50 * k, to: 100 + 30 * k, t, dur: 0.06, type: 'triangle', vol: 0.04 + 0.11 * k }); noise({ t, dur: 0.04, vol: 0.02 + 0.04 * k, type: 'lowpass', f: 900 }); },
-    pocket(t) {          // bi rơi lỗ: "bịch" rồi lăn trong lỗ
-      tone({ f: 190, to: 70, t, dur: 0.2, vol: 0.26 });
-      noise({ t, dur: 0.16, vol: 0.08, type: 'lowpass', f: 700 });
-      tone({ f: 1100, to: 600, t: t + 0.14, dur: 0.05, type: 'triangle', vol: 0.06 });
+    tock(t, k = 1) {     // bi chạm bi: "cạch" trong, cứng như nhựa
+      const j = rnd(0.96, 1.05);
+      noise({ t, dur: 0.012, vol: 0.05 + 0.1 * k, type: 'highpass', f: 3500, q: 0.7, a: 0.001 });
+      tone({ f: (2650 + 450 * k) * j, t, dur: 0.05, vol: 0.03 + 0.1 * k, a: 0.001 });
+      tone({ f: (4200 + 500 * k) * j, t, dur: 0.028, vol: 0.015 + 0.045 * k, a: 0.001 });
+      tone({ f: 900 + 300 * k, to: 600, t, dur: 0.035, type: 'triangle', vol: 0.02 + 0.07 * k, a: 0.001 });
+    },
+    rail(t, k = 1) {     // bi đập băng: "thịch" bịt tiếng của đệm cao su
+      tone({ f: 150 + 50 * k, to: 70 + 20 * k, t, dur: 0.09, vol: 0.05 + 0.15 * k, a: 0.002 });
+      noise({ t, dur: 0.06, vol: 0.02 + 0.05 * k, type: 'lowpass', f: 650 + 300 * k });
+      tone({ f: 520, to: 340, t, dur: 0.03, type: 'triangle', vol: 0.01 + 0.03 * k, a: 0.001 });
+    },
+    pocket(t) {          // bi rơi lỗ: "bịch", lăn trong ống rồi va vào các bi trong máng
+      tone({ f: 170, to: 85, t, dur: 0.13, vol: 0.22, a: 0.004 });
+      noise({ t: t + 0.02, dur: 0.34, vol: 0.06, type: 'bandpass', f: 520, to: 260, q: 1.2, a: 0.05 });
+      tone({ f: 1500, to: 900, t: t + 0.36, dur: 0.04, type: 'triangle', vol: 0.07, a: 0.001 });
+      tone({ f: 1250, to: 800, t: t + 0.43, dur: 0.035, type: 'triangle', vol: 0.045, a: 0.001 });
+    },
+
+    /* ---- Ô ăn quan: sỏi trên mặt gỗ/đất ---- */
+    sow(t, k = 1) {      // thả một viên vào ô: "tạch" rồi lăn lách tách
+      pebble(t, 0.9 + 0.3 * k, 3400);
+      pebble(t + rnd(0.025, 0.045), 0.4, 4300);
+      if (Math.random() < 0.45) pebble(t + rnd(0.06, 0.09), 0.25, 3800);
+      tone({ f: 230, to: 150, t, dur: 0.045, vol: 0.05, a: 0.002 });
+    },
+    pickup(t) {          // vốc cả nắm sỏi lên: lạo xạo
+      noise({ t, dur: 0.22, vol: 0.08, type: 'bandpass', f: 1300, to: 2600, q: 0.9, a: 0.02 });
+      for (let i = 0; i < 6; i++) pebble(t + rnd(0, 0.2), 0.55 * (1 - i / 9), rnd(2800, 4200));
+    },
+    scoop(t) {           // gom sỏi vừa ăn về: nhiều viên lăn vào nhau
+      noise({ t, dur: 0.3, vol: 0.05, type: 'bandpass', f: 1800, to: 900, q: 0.9, a: 0.02 });
+      for (let i = 0; i < 9; i++) pebble(t + i * 0.03 + rnd(0, 0.02), 0.8 * (1 - i / 14), rnd(2600, 4000));
+      tone({ f: 200, to: 110, t: t + 0.05, dur: 0.08, vol: 0.14, a: 0.003 });
+    },
+    scoopq(t) {          // ăn được quan: viên đá to cộp xuống kèm cả nắm sỏi
+      tone({ f: 130, to: 60, t, dur: 0.28, vol: 0.34, a: 0.003 });
+      noise({ t, dur: 0.12, vol: 0.12, type: 'bandpass', f: 1200, q: 0.8 });
+      for (let i = 0; i < 12; i++) pebble(t + 0.04 + i * 0.03 + rnd(0, 0.02), 0.85 * (1 - i / 18), rnd(2400, 4200));
+      tone({ f: 880, t: t + 0.12, dur: 0.5, vol: 0.07, send: 0.25 });
+    },
+    pour(t) {            // rải sỏi ra các ô: sỏi đổ lách tách
+      noise({ t, dur: 0.7, vol: 0.045, type: 'bandpass', f: 1500, to: 2400, q: 0.8, a: 0.05 });
+      for (let i = 0; i < 24; i++) { const x = Math.random(); pebble(t + x * x * 0.75, 0.3 + 0.5 * Math.random(), rnd(2600, 4600)); }
+    },
+
+    rack(t) {            // xếp bi vào tam giác: bi lách cách chạm nhau
+      for (let i = 0; i < 7; i++) SFX.tock(t + i * 0.055 + rnd(0, 0.02), 0.25 + 0.2 * Math.random());
+    },
+    setup(t) {           // bày quân lên bàn
+      for (let i = 0; i < 6; i++) SFX.piece(t + i * 0.07 + rnd(0, 0.02), 0.4);
+    },
+    chipsbig(t) { SFX.chips(t, 1); },
+
+    /* ---- Cờ (vua, chặt): quân gỗ đặt lên bàn ---- */
+    piece(t, k = 1) {    // đặt quân: "cộp"
+      const j = rnd(0.95, 1.06);
+      tone({ f: 430 * j, to: 240 * j, t, dur: 0.07, vol: 0.14 + 0.08 * k, a: 0.001 });
+      noise({ t, dur: 0.02, vol: 0.09, type: 'bandpass', f: 2200, q: 1.5, a: 0.001 });
+      tone({ f: 1250 * j, to: 900, t, dur: 0.03, type: 'triangle', vol: 0.04, a: 0.001 });
+    },
+    lift(t) {            // nhấc quân lên: "tách" nhẹ
+      tone({ f: 900, to: 1200, t, dur: 0.03, type: 'triangle', vol: 0.1, a: 0.001 });
+      noise({ t, dur: 0.015, vol: 0.07, type: 'bandpass', f: 3000, q: 1.5, a: 0.001 });
+    },
+    take(t) {            // ăn quân: cộp, rồi quân bị gạt đi
+      SFX.piece(t, 1);
+      noise({ t: t + 0.06, dur: 0.14, vol: 0.05, type: 'bandpass', f: 1600, to: 700, q: 1, a: 0.01 });
+      tone({ f: 330, to: 190, t: t + 0.09, dur: 0.06, vol: 0.12, a: 0.001 });
+    },
+    chop(t) {            // cờ chặt: chặt mạnh xuống bàn, gỗ nứt nhẹ
+      tone({ f: 190, to: 75, t, dur: 0.16, vol: 0.3, a: 0.001 });
+      noise({ t, dur: 0.07, vol: 0.16, type: 'highpass', f: 2200, q: 0.7, a: 0.001 });
+      tone({ f: 480, to: 260, t: t + 0.07, dur: 0.07, vol: 0.12, a: 0.001 });
+      noise({ t: t + 0.07, dur: 0.14, vol: 0.04, type: 'bandpass', f: 1500, to: 700, q: 1, a: 0.01 });
+    },
+    check(t) {           // chiếu tướng: hai tiếng gõ gỗ và một tiếng "ting"
+      SFX.piece(t, 0.8); SFX.piece(t + 0.11, 0.8);
+      tone({ f: 1568, t: t + 0.2, dur: 0.45, vol: 0.09, send: 0.2 });
+    },
+
+    /* ---- Cá ngựa, bầu cua: xúc xắc ---- */
+    dice(t) {            // xúc xắc nhựa lăn rồi chậm dần
+      let at = t, gap = 0.035;
+      for (let i = 0; i < 9; i++) {
+        const v = 0.14 * (1 - i / 12);
+        noise({ t: at, dur: 0.014, vol: v, type: 'bandpass', f: rnd(2200, 3600), q: 2.5, a: 0.001 });
+        tone({ f: rnd(700, 1100), to: 500, t: at, dur: 0.025, type: 'triangle', vol: v * 0.5, a: 0.001 });
+        at += gap; gap *= 1.18;
+      }
+    },
+    peg(t) {             // quân ngựa bước một ô: "cộc"
+      tone({ f: 520, to: 320, t, dur: 0.05, vol: 0.15, a: 0.001 });
+      noise({ t, dur: 0.015, vol: 0.06, type: 'bandpass', f: 1800, q: 1.5, a: 0.001 });
+    },
+    pegout(t) {          // ra chuồng / về đích: cộc rồi "tinh"
+      SFX.peg(t);
+      tone({ f: 1318.5, t: t + 0.05, dur: 0.14, vol: 0.08, send: 0.15 });
+    },
+    kick(t) {            // đá quân đối phương: "cạch" rồi vút
+      tone({ f: 210, to: 70, t, dur: 0.14, vol: 0.3, a: 0.001 });
+      noise({ t, dur: 0.02, vol: 0.14, type: 'bandpass', f: 2400, q: 1.2, a: 0.001 });
+      noise({ t: t + 0.02, dur: 0.2, vol: 0.09, type: 'bandpass', f: 2800, to: 450, q: 1, a: 0.01 });
+    },
+    shake(t) {           // lắc xóc đĩa: xúc xắc lách cách trong bát sứ rồi úp xuống
+      noise({ t, dur: 0.8, vol: 0.035, type: 'bandpass', f: 900, q: 0.9, a: 0.04 });
+      for (let i = 0; i < 16; i++) {
+        const at = t + i * 0.05 + rnd(0, 0.025), v = 0.1 * (1 - i / 26);
+        noise({ t: at, dur: 0.014, vol: v, type: 'bandpass', f: rnd(2200, 3400), q: 2.5, a: 0.001 });
+        tone({ f: rnd(2200, 2900), t: at, dur: 0.04, vol: v * 0.45, a: 0.001 });
+      }
+      tone({ f: 1800, t: t + 0.85, dur: 0.3, vol: 0.09, send: 0.15 });
+      tone({ f: 220, to: 130, t: t + 0.85, dur: 0.07, vol: 0.18, a: 0.002 });
+    },
+
+    /* ---- Chip (bầu cua, poker) ---- */
+    chip(t, k = 1) {     // một chip đặt xuống chồng chip: "cạch"
+      const j = rnd(0.95, 1.08);
+      tone({ f: 2600 * j, t, dur: 0.06, vol: 0.05 + 0.05 * k, a: 0.001 });
+      tone({ f: 3900 * j, t, dur: 0.035, vol: 0.025, a: 0.001 });
+      noise({ t, dur: 0.015, vol: 0.06 + 0.05 * k, type: 'bandpass', f: 3200, q: 2, a: 0.001 });
+      tone({ f: 330, to: 200, t, dur: 0.05, vol: 0.05 + 0.06 * k, a: 0.002 });
+    },
+    chipoff(t) {         // lấy chip ra: nhẹ hơn
+      tone({ f: 3100, t, dur: 0.05, vol: 0.08, a: 0.001 });
+      noise({ t, dur: 0.012, vol: 0.08, type: 'bandpass', f: 3600, q: 2, a: 0.001 });
+    },
+    chips(t, k = 0.5) {  // đẩy một xấp chip: k càng lớn càng nhiều
+      const n = Math.round(2 + 5 * k);
+      for (let i = 0; i < n; i++) SFX.chip(t + i * rnd(0.04, 0.06), 0.6 + 0.4 * (i / n));
+      if (k > 0.6) tone({ f: 120, to: 65, t: t + n * 0.045, dur: 0.12, vol: 0.14, a: 0.003 });
+    },
+    allin(t) {           // tất tay: đẩy cả đống chip
+      SFX.chips(t, 1);
+      for (let i = 0; i < 6; i++) SFX.chip(t + 0.3 + i * 0.05, 1);
+      tone({ f: 110, to: 55, t: t + 0.3, dur: 0.3, vol: 0.2, a: 0.003 });
+    },
+
+    /* ---- Bài (tiến lên, xì dách, poker): lá bài trượt trên nỉ ---- */
+    cardflick(t, k = 1) { // một lá bài lướt qua: "xoẹt"
+      noise({ t, dur: 0.07, vol: 0.1 + 0.05 * k, type: 'bandpass', f: 1800, to: 4800, q: 0.9, a: 0.008 });
+      noise({ t: t + 0.055, dur: 0.012, vol: 0.08, type: 'bandpass', f: 3400, q: 2, a: 0.001 });
+    },
+    cardDeal(t) {        // chia bài: nhiều lá lướt đi
+      for (let i = 0; i < 6; i++) SFX.cardflick(t + i * 0.085 + rnd(0, 0.015), 0.8);
+    },
+    cardPlay(t) {        // đánh một lá xuống bàn: "pạch"
+      noise({ t, dur: 0.04, vol: 0.06, type: 'bandpass', f: 1800, to: 4200, q: 0.9, a: 0.006 });
+      noise({ t: t + 0.035, dur: 0.05, vol: 0.14, type: 'bandpass', f: 1600, q: 0.9, a: 0.001 });
+      tone({ f: 190, to: 105, t: t + 0.035, dur: 0.07, vol: 0.14, a: 0.002 });
+    },
+    cardPass(t) {        // bỏ bài / úp bài: lá bài trượt rồi nằm yên
+      noise({ t, dur: 0.15, vol: 0.07, type: 'bandpass', f: 3200, to: 1200, q: 0.8, a: 0.01 });
+      tone({ f: 170, to: 120, t: t + 0.12, dur: 0.06, vol: 0.06, a: 0.002 });
+    },
+    cardPick(t) {        // nhấc lá bài lên khỏi tay: "sột"
+      noise({ t, dur: 0.035, vol: 0.06, type: 'highpass', f: 3500, q: 0.7, a: 0.004 });
+      tone({ f: 1100, to: 1400, t, dur: 0.03, type: 'triangle', vol: 0.04, a: 0.002 });
+    },
+    knock(t) {           // gõ hai cái xuống bàn (xem bài, dằn bài)
+      [0, 0.11].forEach((d) => {
+        tone({ f: 260, to: 170, t: t + d, dur: 0.06, vol: 0.2, a: 0.001 });
+        noise({ t: t + d, dur: 0.04, vol: 0.05, type: 'lowpass', f: 1400 });
+      });
+    },
+
+    /* ---- Lô tô: bóng gỗ lăn trong lồng ---- */
+    ballDraw(t) {        // bóng gỗ lộn trong lồng, rơi ra khay rồi "ting" báo số
+      for (let i = 0; i < 10; i++) {
+        const at = t + i * 0.048 + rnd(0, 0.014), v = 0.05 + rnd(0, 0.04);
+        tone({ f: rnd(500, 900), to: 340, t: at, dur: 0.04, type: 'triangle', vol: v, lp: 2500, a: 0.001 });
+        noise({ t: at, dur: 0.015, vol: v * 0.7, type: 'bandpass', f: 1400, q: 1.5, a: 0.001 });
+      }
+      tone({ f: 300, to: 170, t: t + 0.52, dur: 0.09, vol: 0.2, a: 0.002 });
+      noise({ t: t + 0.52, dur: 0.03, vol: 0.1, type: 'bandpass', f: 1800, q: 1.5, a: 0.001 });
+      const f = 660 + Math.floor(Math.random() * 4) * 55, t2 = t + 0.6;
+      tone({ f, t: t2, dur: 0.8, vol: 0.16, send: 0.25 });
+      tone({ f: f * 2.01, t: t2, dur: 0.4, vol: 0.07 });
+    },
+    daub(t) {            // dò số: đặt/chấm một hạt lên vé
+      tone({ f: 620, to: 420, t, dur: 0.05, vol: 0.18, a: 0.001 });
+      noise({ t, dur: 0.02, vol: 0.07, type: 'bandpass', f: 2400, q: 1.5, a: 0.001 });
+    },
+    daubOff(t) {         // bỏ dò: "tách" nhẹ hơn
+      tone({ f: 800, to: 560, t, dur: 0.04, vol: 0.1, a: 0.001 });
     },
   };
   function duck(t, dur) {

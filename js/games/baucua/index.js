@@ -229,8 +229,8 @@ export function bcOnState(st) {
   G.bcPrev = cur;
   if (!cur) { G.lastPhase = st.phase; return; }
   const same = prev && prev.round === cur.round;
-  if (!same) Snd.sfx('deal');
-  else if (prev.stage === 'bet' && cur.stage === 'roll') { Snd.sfx('deal'); setTimeout(() => Snd.sfx('deal'), 350); setTimeout(() => Snd.sfx('deal'), 700); vibrate(40); }
+  if (!same) Snd.sfx('chips', 0.4);
+  else if (prev.stage === 'bet' && cur.stage === 'roll') { Snd.sfx('shake'); vibrate(40); }
   else if (prev.stage === 'roll' && cur.stage === 'show') {
     const d = bc.results && bc.results.deltas[G.cid];
     if (d > 0) { Snd.sfx('win'); vibrate([80, 60, 80]); confetti(); } else if (d < 0) Snd.sfx('other');
@@ -250,13 +250,13 @@ registerGame({
   hostMessage: bcHostMessage,
   onTap(e) {
     const m = e.target.closest('#rBC .bcm[data-s]');
-    if (m) { if (G.st.bc && G.st.bc.stage === 'bet') { send({ t: 'bcbet', s: +m.dataset.s, d: -unit() }); Snd.sfx('unmark'); } return true; }
+    if (m) { if (G.st.bc && G.st.bc.stage === 'bet') { send({ t: 'bcbet', s: +m.dataset.s, d: -unit() }); Snd.sfx('chipoff'); } return true; }
     const c = e.target.closest('#rBC .bcc[data-s]');
     if (c) {
       if (G.st.bc && G.st.bc.stage === 'bet' && G.st.bc.chips[G.cid] != null) {
         const my = totalBet(G.st.bc.bets[G.cid]);
         if (my + unit() > G.st.bc.chips[G.cid]) { toast('Không đủ chip để cược thêm'); vibrate(60); Snd.sfx('err'); }
-        else { send({ t: 'bcbet', s: +c.dataset.s, d: unit() }); Snd.sfx('mark'); }
+        else { send({ t: 'bcbet', s: +c.dataset.s, d: unit() }); Snd.sfx('chip'); }
       }
       return true;
     }

@@ -103,7 +103,7 @@ export function biOnState(st) {
   const fresh = !prev || prev.round !== st.round;
   if (fresh) {
     G.biAnim = null; G.biAim = null; G.biCue = null; G.biWait = false; G.biSpin = null; G.biOri = null; G.biOriV = null; G.biWarn = '';
-    if (st.phase === 'playing' && !bi.shot) Snd.sfx('deal');
+    if (st.phase === 'playing' && !bi.shot) Snd.sfx('rack');
   } else {
     if (bi.shot && bi.shot.n > prev.n) {
       G.biWait = false; G.biAim = null; G.biCue = null; G.biSpin = null;
@@ -147,7 +147,7 @@ function tick(ts) {
   if (!an.hit) {                                                            // cơ kéo lại rồi đánh vào bi cái; bi chưa chạy
     if (ts - an.t0 < PRE * 1000 && ts - an.t0 > -1000) { biDraw(); loop(); return; }
     an.hit = true; an.hitT = ts; an.last = ts;
-    Snd.sfx('tock', 0.35 + 0.65 * an.shot.pw);
+    Snd.sfx('cue', 0.35 + 0.65 * an.shot.pw);
   }
   let moving = true;
   if (ts - an.last > 1500) { while (step(sim) && sim.t < 30); moving = false; }     // tab bị ẩn lâu: tua nhanh tới cuối

@@ -155,10 +155,10 @@ function startAnim(a) {
     if (!G.role || !G.st.ld || !v) { stopAnim(); return; }
     if (i < frames.length) {
       v.pos = frames[i++];
-      Snd.sfx(a.kind === 'exit' ? 'mark' : 'click');
+      Snd.sfx(a.kind === 'exit' ? 'pegout' : 'peg');
       if (i === frames.length) {
         v.landed = true;
-        if (v.caps.length) { Snd.sfx('chat'); vibrate(30); setTimeout(() => fxFloat($('#ldp' + a.seat + '-' + a.h) || $('#ldBoard'), '⚔ đá −' + v.caps.length, 'neg'), 120); }
+        if (v.caps.length) { Snd.sfx('kick'); vibrate(30); setTimeout(() => fxFloat($('#ldp' + a.seat + '-' + a.h) || $('#ldBoard'), '⚔ đá −' + v.caps.length, 'neg'), 120); }
       }
       renderLD();
       return;
@@ -175,14 +175,14 @@ export function ldOnState(st) {
   let animating = false;
   if (fresh) {
     stopAnim(); G.ldCue = false; G.ldAnimId = ld.anim ? ld.anim.id : 0;           // vào giữa chừng: không chiếu lại nước cũ
-    if (st.phase === 'playing' && ld.moves === 0 && ld.rolls === 0) Snd.sfx('deal');
+    if (st.phase === 'playing' && ld.moves === 0 && ld.rolls === 0) Snd.sfx('setup');
   } else {
     if (ld.anim && ld.anim.id !== G.ldAnimId) {
       G.ldAnimId = ld.anim.id;
       if (animOn()) { startAnim(ld.anim); animating = true; }
-      else Snd.sfx(ld.anim.caps && ld.anim.caps.length ? 'chat' : 'click');
+      else Snd.sfx(ld.anim.caps && ld.anim.caps.length ? 'kick' : 'peg');
     }
-    if (ld.rolls !== prev.rolls && ld.stage === 'rolling') [0, 130, 260].forEach((d) => setTimeout(() => Snd.sfx('deal'), d));
+    if (ld.rolls !== prev.rolls && ld.stage === 'rolling') Snd.sfx('dice');
   }
   const myRoll = st.phase === 'playing' && !ld.over && ld.stage === 'roll' && ld.seats[ld.turn] === G.cid;
   if (myRoll && (fresh || prev.turn !== ld.turn || prev.rolls !== ld.rolls || prev.stage !== 'roll')) {

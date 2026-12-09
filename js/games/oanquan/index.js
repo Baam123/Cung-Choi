@@ -88,10 +88,10 @@ export function oqBotAct(cid) {
 export const oqAnimating = () => !!G.omView;
 function stopAnim() { clearInterval(G.omAnimTimer); G.omAnimTimer = null; G.omView = null; }
 function frameSound(f) {
-  if (f.kind === 'sow') Snd.sfx('click');
-  else if (f.kind === 'pick') Snd.sfx('select');
-  else if (f.kind === 'cap') Snd.sfx(f.x ? 'chat' : 'play');
-  else if (f.kind === 'refill') Snd.sfx('deal');
+  if (f.kind === 'sow') Snd.sfx('sow');
+  else if (f.kind === 'pick') Snd.sfx('pickup');
+  else if (f.kind === 'cap') Snd.sfx(f.x ? 'scoopq' : 'scoop');
+  else if (f.kind === 'refill') Snd.sfx('pour');
 }
 function startAnim(anim) {
   stopAnim(); G.omSel = null;
@@ -114,7 +114,7 @@ export function oqOnState(st) {
   if (G.omAnimId == null) G.omAnimId = oq.anim ? oq.anim.id : 0;          // vào giữa chừng: không chiếu lại nước cũ
   else if (oq.anim && oq.anim.id !== G.omAnimId) { G.omAnimId = oq.anim.id; startAnim(oq.anim); }
   if (st.phase === 'playing' && G.omRound !== st.round) {
-    G.omRound = st.round; G.omSel = null; stopAnim(); Snd.sfx('deal');
+    G.omRound = st.round; G.omSel = null; stopAnim(); Snd.sfx('pour');
     if (oq.seats[oq.turn] === G.cid) setTimeout(() => Snd.sfx('turn'), 500);
   }
   if (G.lastPhase === 'playing' && st.phase === 'ended' && oq.winner) {
