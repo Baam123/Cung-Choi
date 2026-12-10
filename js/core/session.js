@@ -8,7 +8,7 @@ import { GAMES, gameOf } from '../games/registry.js';
    Lưu / khôi phục phiên (phòng khi trình duyệt tải lại trang)
    ===================================================================== */
 export const saveMy = () => LS.set('bc_my', G.my);
-export const saveHost = () => G.local || LS.set('bc_host', { code: G.code, st: G.st, pin: G.pin, hands: G.tlHands, xd: G.xdData, pk: G.pkData, t: Date.now() });
+export const saveHost = () => G.local || LS.set('bc_host', { code: G.code, st: G.st, pin: G.pin, keys: G.keys, hands: G.tlHands, xd: G.xdData, pk: G.pkData, t: Date.now() });
 export const saveGuest = () => LS.set('bc_guest', { code: G.code, pin: G.pin, t: Date.now() });
 export function fresh(rec) { return rec && rec.code && Date.now() - rec.t < SESSION_TTL ? rec : null; }
 
@@ -42,7 +42,7 @@ export function leaveRoom(silent) {
     LS.del('bc_guest');
   }
   resetNet();
-  G.role = null; G.code = ''; G.st = freshState(); G.pin = ''; G.banned = new Set(); G.presence = null;
+  G.role = null; G.code = ''; G.st = freshState(); G.pin = ''; G.banned = new Set(); G.presence = null; G.keys = {};
   resetGames(); G.dismissed = 0;
   clearBusy(); releaseAwake();
   $('#rBanner').hidden = true; $('#rOver').hidden = true; $('#rKinhBar').hidden = true; $('#rSheet').hidden = true;
@@ -57,7 +57,7 @@ export function ensureName() {
 }
 export function newSession() {
   resetNet();
-  resetGames(); G.dismissed = 0; G.st = freshState(); G.pin = ''; G.banned = new Set(); G.presence = null;
+  resetGames(); G.dismissed = 0; G.st = freshState(); G.pin = ''; G.banned = new Set(); G.presence = null; G.keys = {};
 }
 export async function shareRoom() {
   const url = location.origin + location.pathname + '?room=' + G.code;

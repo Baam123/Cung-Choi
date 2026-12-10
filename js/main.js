@@ -74,7 +74,7 @@ document.addEventListener('click', (e) => {
     case 'resumeHost': {
       if (!ensureName()) break;
       const s = fresh(LS.get('bc_host', null)); if (!s) { refreshResume(); break; }
-      resetNet(); G.pin = s.pin || ''; G.tlHands = s.hands || {}; G.xdData = s.xd || { hands: {}, deck: [] }; G.pkData = s.pk || { hole: {}, deck: [] }; G.st = s.st; G.seen = { round: s.st.round, n: s.st.called.length }; hostCreate(s.code, true, 0); break;
+      resetNet(); G.pin = s.pin || ''; G.keys = s.keys || {}; G.tlHands = s.hands || {}; G.xdData = s.xd || { hands: {}, deck: [] }; G.pkData = s.pk || { hole: {}, deck: [] }; G.st = s.st; G.seen = { round: s.st.round, n: s.st.called.length }; hostCreate(s.code, true, 0); break;
     }
     case 'resumeGuest': {
       if (!ensureName()) break;

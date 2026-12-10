@@ -18,7 +18,7 @@ export const G = {
   prefs: LS.get('bc_prefs', { autoMark: false }),
   set: Object.assign({ sfx: true, music: false, vib: true, sfxVol: 0.7, musVol: 0.5, track: 'auto', say: true, anim: true }, LS.get('bc_set', {})),
   tlPrev: null, presence: null,
-  pin: '', banned: new Set(), lastReact: 0,
+  pin: '', banned: new Set(), keys: {}, lastReact: 0,
   game: 'loto', tlHands: {}, tlHand: [], tlSel: [], lastTurn: null, botTimer: null, local: false, xdData: { hands: {}, deck: [] }, xdHand: [], xdPrev: null, pkData: { hole: {}, deck: [] }, pkHand: [], pkPrev: null, pkRaise: 0, pkRaiseKey: null,
   autoTimer: null, retryTimer: null, retryN: 0,
   joined: false, lost: false, leaving: false,

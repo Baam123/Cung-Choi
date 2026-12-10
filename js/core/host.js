@@ -1,6 +1,6 @@
 /* Phía chủ phòng: tạo phòng, nhận tin nhắn, cảm xúc, mời ra */
 import { Snd } from './audio.js';
-import { scheduleBot } from './bots.js';
+import { isBot, scheduleBot } from './bots.js';
 import { onState } from './room.js';
 import { refreshResume, saveHost } from './session.js';
 import { G, freshState } from './state.js';
@@ -68,8 +68,12 @@ export function hostOnData(conn, m) {
     if (!cid) return;
     const game = gameOf(G.st);
     if (G.banned.has(cid)) { refuse(conn, 'kicked'); return; }
+    const key = String(m.key || '');
+    if (!key) { try { conn.send({ t: 'toast', msg: 'Hãy tải lại trang để cập nhật bản mới' }); } catch (e) {} setTimeout(() => conn.close(), 400); return; }
+    // không cho mạo danh chủ phòng, máy, hay người khác (cid ai cũng thấy, còn key chỉ chủ phòng biết)
+    if (cid === G.cid || isBot(cid) || (conn._cid && conn._cid !== cid) || (G.keys[cid] && G.keys[cid] !== key)) { refuse(conn, 'denied'); return; }
     let p = G.st.players.find((x) => x.cid === cid);
-    if (!p && G.pin && String(m.pin || '') !== G.pin) { refuse(conn, 'badpin'); return; }
+    if ((!p || !G.keys[cid]) && G.pin && String(m.pin || '') !== G.pin) { refuse(conn, 'badpin'); return; }
     if (!p && !game.joinMidGame && G.st.phase === 'playing') { refuse(conn, 'started'); return; }
     if (!p) {
       if (G.st.players.length >= game.maxPlayers) {
@@ -85,6 +89,7 @@ export function hostOnData(conn, m) {
     } else {
       p.online = true;
     }
+    G.keys[cid] = key;
     const old = G.conns.get(cid);
     G.conns.set(cid, conn);      // ghi nhận kết nối mới TRƯỚC khi đóng kết nối cũ
     conn._cid = cid;

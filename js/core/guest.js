@@ -1,6 +1,7 @@
 /* Phía người chơi: vào phòng, nhận trạng thái */
 import { Snd } from './audio.js';
 import { floatReact } from './host.js';
+import { roomKey } from './net.js';
 import { onState, renderBanner } from './room.js';
 import { leaveRoom, refreshResume, saveGuest } from './session.js';
 import { G } from './state.js';
@@ -48,7 +49,7 @@ export function guestConnect(code, attempt = 0) {
     conn.on('open', () => {
       if (!alive() || G.hostConn !== conn) return;
       clearTimeout(timer);
-      try { conn.send({ t: 'hello', cid: G.cid, name: G.name, pin: G.pin }); } catch (e) {}
+      try { conn.send({ t: 'hello', cid: G.cid, key: roomKey(code), name: G.name, pin: G.pin }); } catch (e) {}
     });
     conn.on('data', (m) => { if (alive() && G.hostConn === conn) guestOnData(m); });
     conn.on('close', () => { if (alive() && G.hostConn === conn) { clearTimeout(timer); onGuestLost(); } });
@@ -77,6 +78,8 @@ export function guestOnData(m) {
     toast('Ván đang chơi, chờ ván sau nhé.'); leaveRoom(true); show('loto');
   } else if (m.t === 'react') {
     floatReact(m.name, m.e);
+  } else if (m.t === 'denied') {
+    toast('Không vào được: chỗ này đang thuộc về máy khác.'); leaveRoom(true); show('loto');
   } else if (m.t === 'badpin') {
     toast('Sai mật khẩu phòng.'); leaveRoom(true); show('loto');
   } else if (m.t === 'kicked') {
