@@ -67,7 +67,7 @@ function ldApply(seat, mv) {
   ld.moves++;
   ld.last = { s: seat, h: mv.h };
   ld.anim = { id: st.round + ':' + ld.moves, seat, h: mv.h, from: mv.from, to: mv.to, kind: mv.kind, caps: r.caps };
-  const act = mv.kind === 'exit' ? 'ra quân' : mv.kind === 'step' ? 'lên 1 ô' : 'đi ' + (mv.to - mv.from) + ' ô';
+  const act = mv.kind === 'exit' ? 'ra quân' : mv.kind === 'step' ? 'lên 1 ô' : 'đi ' + (mv.to - mv.from) + ' ô' + (mv.kind === 'half' ? ' (nửa số đôi)' : '');
   ld.note = rollText(ld, cid) + ' → ' + act + (r.caps.length ? ', đá ' + r.caps.length + ' ngựa về chuồng!' : '');
   const busy = pathOf(mv.from, mv.to).length * STEP_MS + TAIL + (r.caps.length ? KICK_EXTRA : 0);
   G.ldBusy = Date.now() + busy;
@@ -329,7 +329,9 @@ export function renderLobbyLD(st, host) {
         <li><b>Ra quân</b> chỉ khi tung số đặc biệt: ngựa được đặt ra ô xuất phát (có ★) và đứng yên ở đó, lần tung tiếp theo mới đi. Chưa tung được số đặc biệt thì chưa ra quân được.</li>
         <li>Vòng đua có <b>56 ô</b>. Đi tới đúng ô có ngựa màu khác thì <b>đá nó về chuồng</b> (không có ô an toàn).</li>
         <li><b>Không được nhảy ngựa</b>, dù cùng màu hay khác màu. Ngựa nào nằm giữa đường là <b>chặn</b>: ngựa phía sau chỉ đi được tới sát nó, hoặc tung <b>đúng số ô</b> để đá nếu nó là ngựa màu khác. Còn không thì ngựa bị chặn phải <b>chờ</b> con chắn đường đi tiếp. Ngựa cùng màu cũng <b>không được chung ô</b>.</li>
-        <li>Đường vào đích có 6 ô (số 1 đến 6). Ngựa chỉ vào tới <b>ô sâu nhất còn trống</b>: tổng xúc xắc nhỏ hơn số ô còn lại thì đi đúng số đó, bằng đúng thì vào thẳng ô sâu nhất. Tổng lớn hơn thì ngựa <b>đứng yên</b> (phải đi ngựa khác), trừ khi là số đặc biệt thì được lên đúng <b>1 ô</b>.</li>
+        <li>Đường vào đích có 6 ô (số 1 đến 6). Ngựa từ vòng đua chỉ vào tới <b>ô sâu nhất còn trống</b>: tổng xúc xắc nhỏ hơn số ô còn lại thì đi đúng số đó, bằng đúng thì vào thẳng ô sâu nhất. Tổng lớn hơn thì ngựa <b>đứng yên</b> (phải đi ngựa khác), trừ khi là số đặc biệt thì được lên đúng <b>1 ô</b>.</li>
+        <li>Ngựa <b>đã ở trong đường đích</b> (ô 1 đến 6) chỉ được nhích <b>từng ô một</b>, và chỉ khi tung số đặc biệt.</li>
+        <li>Tung <b>số đôi</b> mà không ngựa nào đi đủ được tổng thì được đi <b>một nửa</b> (6-6: đi 6 ô). Không áp dụng cho 1-6.</li>
         <li>Thắng khi xếp kín 4 ô sâu nhất của đường đích (6, 5, 4, 3). Ván kết thúc ngay khi có người thắng.</li>
       </ol></details>
     ${host ? botCardHtml(st) : ''}

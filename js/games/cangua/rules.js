@@ -113,6 +113,10 @@ export function legalMoves(pos, seat, dice) {
       if (sp && !exitListed && !own.includes(0)) { out.push({ h, from: -1, to: 0, kind: 'exit' }); exitListed = true; }
       continue;
     }
+    if (p >= LANE0) {                      // đã ở đường đích: chỉ nhích 1 ô, khi ra số đặc biệt
+      if (sp && p < LANE_END && !own.includes(p + 1)) out.push({ h, from: p, to: p + 1, kind: 'step' });
+      continue;
+    }
     const d = laneTarget(own, h) - p;
     if (d <= 0) continue;
     let to, kind;
@@ -121,6 +125,16 @@ export function legalMoves(pos, seat, dice) {
     else continue;
     if (own.includes(to) || (kind === 'move' && isBlocked(own, enemy, seat, p, to))) { out.blocked.push(h); continue; }   // cùng màu không chung ô; không nhảy qua ngựa nào
     out.push({ h, from: p, to, kind });
+  }
+  // số đôi mà không ngựa nào đi đủ tổng: được đi một nửa (thay cho nước nhích 1 ô nếu có)
+  if (dice[0] === dice[1] && !out.some((m) => m.kind === 'move')) {
+    for (let h = 0; h < HORSES; h++) {
+      const p = own[h], to = p + dice[0];
+      if (p < 0 || p >= LANE0 || to > laneTarget(own, h) || own.includes(to) || isBlocked(own, enemy, seat, p, to)) continue;
+      const mv = { h, from: p, to, kind: 'half' }, i = out.findIndex((m) => m.h === h);
+      if (i >= 0) out[i] = mv; else out.push(mv);
+      out.blocked = out.blocked.filter((x) => x !== h);
+    }
   }
   return out;
 }
