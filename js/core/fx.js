@@ -11,13 +11,31 @@ const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motio
 export const animOn = () => G.set.anim !== false && !reduced();
 export function applyAnim() { document.documentElement.setAttribute('data-anim', animOn() ? 'on' : 'off'); }
 
-const DUR = { pop: 420, deal: 520, flip: 560, fly: 520, drop: 360, roll: 1000 };
+const DUR = { pop: 420, deal: 560, flip: 560, fly: 560, drop: 360, roll: 1000 };
 const seen = {};     // scope -> { round, keys:Set, run:Map(key -> {t,cls,d}) }
 
 /* Đang ở phòng chờ: ván sắp bắt đầu nên lần vẽ đầu của ván được chia bài (khác với vào giữa ván thì không diễn) */
 let armed = false;
 export function fxArm() { armed = true; }
 export function fxReset(scope) { if (scope) delete seen[scope]; else Object.keys(seen).forEach((k) => delete seen[k]); }
+
+/* Nơi lá bài bay tới từ đâu: phần tử hoặc cha của nó có data-from = deck (chồng bài .deck), felt (giữa bàn .felt), down / up (từ dưới / từ trên màn hình).
+   Trả về [dx, dy, độ xoay] để animation bắt đầu ở đó rồi bay về vị trí thật; không có data-from thì giữ kiểu rơi cũ. */
+function fromWhere(e, root, n) {
+  const f = e.closest('[data-from]');
+  if (!f) return null;
+  const v = f.dataset.from, rot = ((n % 3) - 1) * 9;
+  if (v === 'down') return [0, 150, rot];
+  if (v === 'up') return [0, -150, rot];
+  const a = root.querySelector(v === 'deck' ? '.deck' : '.felt');
+  if (!a) return null;
+  const ar = a.getBoundingClientRect(), er = e.getBoundingClientRect();
+  return [Math.round(ar.left + ar.width / 2 - (er.left + er.width / 2)), Math.round(ar.top + ar.height / 2 - (er.top + er.height / 2)), rot];
+}
+function setFrom(e, o) {
+  if (!o) return;
+  e.style.setProperty('--fx-x', o[0] + 'px'); e.style.setProperty('--fx-y', o[1] + 'px'); e.style.setProperty('--fx-r', o[2] + 'deg');
+}
 
 export function fxDiff(root, scope, round = '') {
   if (!root) return;
@@ -34,15 +52,16 @@ export function fxDiff(root, scope, round = '') {
   els.forEach((e) => {
     const k = e.dataset.k, was = prev.run.get(k);
     if (was && now - was.t < was.dur) {                     // đang diễn dở: tiếp tục
-      e.classList.add(was.cls); e.style.setProperty('--d', (was.d - (now - was.t)) + 'ms');
+      e.classList.add(was.cls); e.style.setProperty('--d', (was.d - (now - was.t)) + 'ms'); setFrom(e, was.o);
       cur.run.set(k, was); return;
     }
     if (!fresh && prev.keys.has(k)) return;                 // đã có từ trước
     const kind = fresh ? 'deal' : (e.dataset.fx || 'pop');
     const d = fresh ? n++ * 70 : (n++ * 90);
     const cls = 'fx-' + kind;
-    e.classList.add(cls); e.style.setProperty('--d', d + 'ms');
-    cur.run.set(k, { t: now, cls, d, dur: (DUR[kind] || 500) + d });
+    const o = kind === 'deal' || kind === 'fly' ? fromWhere(e, root, n) : null;
+    e.classList.add(cls); e.style.setProperty('--d', d + 'ms'); setFrom(e, o);
+    cur.run.set(k, { t: now, cls, d, dur: (DUR[kind] || 500) + d, o });
   });
 }
 

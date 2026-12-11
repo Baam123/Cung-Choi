@@ -132,7 +132,7 @@ const cardHtml = (id, cls, k, fx) => {
   const sd = id & 3, red = sd >= 2;
   return `<div class="pc${red ? ' red' : ''}${cls ? ' ' + cls : ''}"${k ? ` data-k="${k}${id}" data-fx="${fx || 'pop'}"` : ''}><span class="r">${RANKS[id >> 2]}</span><span class="s">${SUITS[sd]}</span><span class="bg">${SUITS[sd]}</span></div>`;
 };
-const backs = (n, who) => '<div class="tcards">' + Array.from({ length: n }, (_, i) => `<div class="pc sm back" data-k="b${who}-${i}" data-fx="fly"></div>`).join('') + '</div>';
+const backs = (n, who) => '<div class="tcards" data-from="deck">' + Array.from({ length: n }, (_, i) => `<div class="pc sm back" data-k="b${who}-${i}" data-fx="fly"></div>`).join('') + '</div>';
 const STATUS = { stand: 'đã dằn', bust: 'QUẮC', xd: 'XÌ DÁCH', xb: 'XÌ BÀNG', nl: 'NGŨ LINH' };
 const STATUS_CLS = { bust: 'bad', xd: 'good', xb: 'good', nl: 'good' };
 
@@ -172,16 +172,16 @@ export function renderXD() {
     const turn = playing && xd.turn === c, face = xd.reveal ? xd.reveal[c] : xd.shown[c];
     const stt = ended ? handName(xd.reveal[c]) : STATUS[xd.status[c]] || '';
     return `<div class="xds${turn ? ' turn' : ''}${p.online ? '' : ' off'}"><div class="xdh"><b>${p.bot ? '🤖 ' : ''}${esc(p.name)}</b> ${role(c)}</div>
-      ${face ? `<div class="tcards">${face.map((i) => cardHtml(i, 'sm', 'f', 'flip')).join('')}</div>` : backs(xd.counts[c] || 0, c)}
+      ${face ? `<div class="tcards" data-from="deck">${face.map((i) => cardHtml(i, 'sm', 'f', 'flip')).join('')}</div>` : backs(xd.counts[c] || 0, c)}
       <small class="${STATUS_CLS[xd.status[c]] || ''}">${esc(stt) || (turn ? 'đang đi…' : 'chờ')}</small></div>`;
   }).join('');
   const hand = myHand(), me = xd.order.includes(G.cid);
   const myStatus = ended ? handName(hand) : (xd.status[G.cid] && xd.status[G.cid] !== 'wait' ? STATUS[xd.status[G.cid]] : '');
   const pts = hand.length ? kind(hand) : null;
   box.innerHTML = `<div class="xdrow${xd.order.length > 3 ? ' g3' : ''}">${others}</div>
-    <div class="felt"><div class="who">${esc(xd.note || '')}</div>${playing && xd.turn ? `<div class="note">${xd.turn === G.cid ? 'Tới lượt bạn' : 'Tới lượt ' + esc(pname(xd.turn))}</div>` : ''}</div>
+    <div class="felt"><div class="deck"></div><div class="who">${esc(xd.note || '')}</div>${playing && xd.turn ? `<div class="note">${xd.turn === G.cid ? 'Tới lượt bạn' : 'Tới lượt ' + esc(pname(xd.turn))}</div>` : ''}</div>
     ${me ? `<div class="xdme${playing && xd.turn === G.cid ? ' turn' : ''}"><div class="xdh"><b>${esc(pname(G.cid))} (bạn)</b> ${role(G.cid)}</div>
-      <div class="xdhand">${hand.map((i) => cardHtml(i, '', 'h', 'fly')).join('')}</div>
+      <div class="xdhand" data-from="deck">${hand.map((i) => cardHtml(i, '', 'h', 'fly')).join('')}</div>
       <div class="xdpts">${pts ? (pts.k === 'xb' || pts.k === 'xd' ? 'Điểm: ' + handName(hand) : 'Điểm: ' + total(hand)) : ''}${myStatus ? ' · ' + esc(myStatus) : ''}</div></div>` : ''}`;
   fxDiff(box, 'xd', G.code + ':' + st.round);
 }

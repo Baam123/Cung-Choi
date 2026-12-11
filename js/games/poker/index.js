@@ -113,7 +113,7 @@ export function renderPK() {
     const nm = pk.results && pk.results.names[c] ? pk.results.names[c] : '';
     return `<div data-c="${esc(c)}" class="pks${turn ? ' turn' : ''}${folded ? ' fold' : ''}${win.has(c) ? ' win' : ''}${p.online ? '' : ' off'}">
       <div class="xdh"><b>${p.bot ? '🤖 ' : ''}${esc(p.name)}</b>${tagsOf(pk, c)}</div>
-      ${folded ? '<div class="tcards" style="height:54px"></div>' : face ? `<div class="tcards">${face.map((i) => cardHtml(i, 'sm', 'f', 'flip')).join('')}</div>` : `<div class="tcards"><div class="pc sm back" data-k="b${esc(c)}-0" data-fx="fly"></div><div class="pc sm back" data-k="b${esc(c)}-1" data-fx="fly"></div></div>`}
+      ${folded ? '<div class="tcards" style="height:54px"></div>' : face ? `<div class="tcards" data-from="deck">${face.map((i) => cardHtml(i, 'sm', 'f', 'flip')).join('')}</div>` : `<div class="tcards" data-from="deck"><div class="pc sm back" data-k="b${esc(c)}-0" data-fx="fly"></div><div class="pc sm back" data-k="b${esc(c)}-1" data-fx="fly"></div></div>`}
       <div class="chips">💰 <span data-n="s${esc(c)}">${pk.stacks[c]}</span>${pk.bets[c] ? ` <span class="bet" data-k="bet${esc(c)}-${pk.bets[c]}">· cược ${pk.bets[c]}</span>` : ''}</div>
       <small class="${pk.allin[c] ? 'good' : ''}">${esc(nm || stt)}</small></div>`;
   }).join('');
@@ -122,9 +122,9 @@ export function renderPK() {
   const hole = myHole(), me = pk.order.includes(G.cid), folded = pk.folded[G.cid];
   const best = hole.length === 2 && pk.board.length >= 3 ? handName([...hole, ...pk.board]) : '';
   box.innerHTML = `<div class="xdrow${pk.order.length > 3 ? ' g3' : ''}">${others}</div>
-    <div class="felt"><div class="board">${slots}</div><div class="pot">POT <b data-n="pot">${pk.pot}</b></div><div class="who">${esc(pk.note || '')}</div></div>
+    <div class="felt"><div class="deck"></div><div class="board">${slots}</div><div class="pot">POT <b data-n="pot">${pk.pot}</b></div><div class="who">${esc(pk.note || '')}</div></div>
     ${me ? `<div data-c="${esc(G.cid)}" class="xdme${playing && pk.turn === G.cid ? ' turn' : ''}${win.has(G.cid) ? ' win' : ''}${folded ? ' fold' : ''}"><div class="xdh"><b>${esc(pname(G.cid))} (bạn)</b>${tagsOf(pk, G.cid)}</div>
-      <div class="xdhand">${hole.map((i) => cardHtml(i, '', 'h', 'fly')).join('')}</div>
+      <div class="xdhand" data-from="deck">${hole.map((i) => cardHtml(i, '', 'h', 'fly')).join('')}</div>
       <div class="chips">💰 <span data-n="s${esc(G.cid)}">${pk.stacks[G.cid]}</span>${pk.bets[G.cid] ? ` <span class="bet" data-k="bet${esc(G.cid)}-${pk.bets[G.cid]}">· cược ${pk.bets[G.cid]}</span>` : ''}${pk.allin[G.cid] ? ' · <b class="good">ALL-IN</b>' : ''}${folded ? ' · bỏ bài' : ''}</div>
       <div class="xdpts">${best ? 'Bài của bạn: ' + esc(best) : ''}</div></div>` : ''}`;
   fxDiff(box, 'pk', G.code + ':' + st.round);

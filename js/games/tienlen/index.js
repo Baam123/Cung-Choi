@@ -138,11 +138,11 @@ export function renderTL() {
   const seats = tl.order.map((cid) => {
     const p = st.players.find((x) => x.cid === cid) || { name: '?', online: false };
     const turn = playing && tl.turn === cid, pass = tl.passed.includes(cid);
-    return `<div class="seat${turn ? ' turn' : ''}${pass ? ' pass' : ''}${p.online ? '' : ' off'}"><b>${esc(p.name)}${cid === G.cid ? ' (bạn)' : ''}</b><span class="n">🂠 ${tl.counts[cid] == null ? 0 : tl.counts[cid]}</span>${pass ? '<small> · bỏ</small>' : ''}</div>`;
+    return `<div class="seat${turn ? ' turn' : ''}${pass ? ' pass' : ''}${p.online ? '' : ' off'}"><b>${esc(p.name)}${cid === G.cid ? ' (bạn)' : ''}</b><span class="n${tl.counts[cid] > 0 && tl.counts[cid] <= 2 ? ' low' : ''}"><i></i>${tl.counts[cid] == null ? 0 : tl.counts[cid]}</span>${pass ? '<small> · bỏ</small>' : ''}</div>`;
   }).join('');
   let felt;
   if (tl.table) {
-    felt = `<div class="who">${esc(pname(tl.table.by))} · ${comboName(analyze(tl.table.cards))}</div><div class="tcards">${tl.table.cards.map((i) => cardHtml(i, 'sm', 't', 'fly')).join('')}</div>`;
+    felt = `<div class="who">${esc(pname(tl.table.by))} · ${comboName(analyze(tl.table.cards))}</div><div class="tcards" data-from="${tl.table.by === G.cid ? 'down' : 'up'}">${tl.table.cards.map((i) => cardHtml(i, 'sm', 't', 'fly')).join('')}</div>`;
   } else {
     felt = `<div class="who">${playing ? 'Bàn trống: ' + esc(pname(tl.turn)) + ' đánh bài mới' : 'Ván đã kết thúc'}</div>`;
   }
@@ -155,7 +155,7 @@ export function renderTL() {
   const sel = new Set(G.tlSel);
   box.innerHTML = `<div class="tl-top">${seats}</div>
     <div class="felt">${felt}${tl.note ? `<div class="note">${esc(tl.note)}</div>` : ''}</div>${rev}
-    <div id="tlHand" class="hand">${hand.map((i) => cardHtml(i, sel.has(i) ? 'sel' : '', 'h')).join('')}</div>
+    <div id="tlHand" class="hand" data-from="felt">${hand.map((i) => cardHtml(i, sel.has(i) ? 'sel' : '', 'h')).join('')}</div>
     ${hand.length ? '<p class="hint center" style="margin:2px 0">Chạm vào lá bài để chọn, rồi bấm ĐÁNH</p>' : ''}`;
   fxDiff(box, 'tl', G.code + ':' + st.round);
 }
@@ -201,7 +201,10 @@ export function tlToggle(id) {
   const i = G.tlSel.indexOf(id);
   if (i >= 0) G.tlSel.splice(i, 1); else G.tlSel.push(id);
   Snd.sfx('cardPick');
-  renderTL(); renderActionBar();
+  /* chỉ đổi lớp của lá vừa chạm để nó nhấc lên mượt (vẽ lại cả bàn sẽ mất hoạt ảnh) */
+  const el = document.querySelector(`#tlHand .pc[data-id="${id}"]`);
+  if (el) el.classList.toggle('sel', G.tlSel.includes(id)); else renderTL();
+  renderActionBar();
 }
 export function tlPlay() {
   if (!tlCanPlay()) return;
