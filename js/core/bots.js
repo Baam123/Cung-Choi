@@ -6,7 +6,7 @@ import { G, freshState } from './state.js';
 import { keepAwake, show, toast } from './ui.js';
 import { gameOf } from '../games/registry.js';
 
-const BOT_NAMES = ['Tí', 'Tèo', 'Ly', 'Na'];
+const BOT_NAMES = ['Tuyết', 'Đào', 'Diệp', 'Ly', 'Vy'];
 
 export const isBot = (cid) => G.st.players.some((p) => p.cid === cid && p.bot);
 export const botCount = () => G.st.players.filter((p) => p.bot).length;
