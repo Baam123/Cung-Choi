@@ -66,6 +66,25 @@ export function findClaim(tickets, calledList, pref) {
   for (let ti = 0; ti < tickets.length; ti++) for (let r = 0; r < 3; r++) { const f = full(ti, r); if (f) return f; }
   return null;
 }
+/* Cho máy: hàng đầu tiên của bộ tờ đủ 5 số ở lần hô thứ mấy (0 = số hô đầu tiên). -1 nếu chưa hàng nào đủ. */
+export function doneAt(tickets, calledList) {
+  if (!Array.isArray(tickets)) return -1;
+  const pos = new Map();
+  calledList.forEach((n, i) => { if (!pos.has(n)) pos.set(n, i); });
+  let best = -1;
+  for (const t of tickets) {
+    if (!Array.isArray(t)) continue;
+    for (const row of t) {
+      if (!Array.isArray(row)) continue;
+      const nums = row.filter((n) => n !== null);
+      if (nums.length !== 5 || !nums.every((n) => pos.has(n))) continue;
+      const at = Math.max(...nums.map((n) => pos.get(n)));
+      if (best < 0 || at < best) best = at;
+    }
+  }
+  return best;
+}
+
 /* Tờ gửi kèm khi kinh để mọi người xem: 3 hàng x 9 ô, ô trống là null, mỗi hàng đúng 5 số, không trùng số. */
 export function validTicket(t) {
   if (!Array.isArray(t) || t.length !== 3) return false;

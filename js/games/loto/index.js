@@ -1,6 +1,7 @@
 /* Trò Lô tô: phía chủ phòng, giao diện, thao tác */
 import { Snd } from '../../core/audio.js';
 import { fxDiff } from '../../core/fx.js';
+import { botCardHtml, hostAddBot, hostRemoveBot, hostSetBotLevel } from '../../core/bots.js';
 import { broadcast, sendTo } from '../../core/host.js';
 import { onState, renderLobby, renderOver } from '../../core/room.js';
 import { saveMy } from '../../core/session.js';
@@ -8,7 +9,7 @@ import { Say } from '../../core/speech.js';
 import { G } from '../../core/state.js';
 import { confetti, toast, vibrate } from '../../core/ui.js';
 import { $, LS, MAX_PLAYERS, esc, shuffle } from '../../core/util.js';
-import { findClaim, genTickets } from './rules.js';
+import { doneAt, findClaim, genTickets } from './rules.js';
 import { registerGame } from '../registry.js';
 
 export function hostDraw() {
@@ -55,6 +56,22 @@ export function hostClaim(cid, pref) {
   st.auto = false; clearTimeout(G.autoTimer);
   broadcast();
 }
+
+/* ---- máy ----
+   Máy có tờ như người (chủ phòng chia sẵn trong st.lt), tự dò theo số đã hô. Hàng nào đủ 5 số thì máy kinh sau một lúc
+   (như người đang nhìn tờ), để người chơi còn kịp kinh trước. Nhiều máy cùng đủ hàng thì máy đủ sớm hơn kinh. */
+export function lotoBotTurn(st) {
+  if (st.phase !== 'playing' || !st.lt) return null;
+  let who = null, at = Infinity;
+  st.players.forEach((p) => {
+    if (!p.bot) return;
+    const i = doneAt(st.lt[p.cid], st.called);
+    if (i >= 0 && i < at) { who = p.cid; at = i; }
+  });
+  return who;
+}
+export function lotoBotAct(cid) { hostClaim(cid, null); }
+export const lotoBotDelay = (st) => (st.botLevel === 'easy' ? 3300 + Math.random() * 2500 : 1300 + Math.random() * 1800);
 
 /* =====================================================================
    Khi trạng thái ván thay đổi
@@ -198,10 +215,12 @@ export function renderLobbyLoto(st, host) {
         <div class="stepper"><button data-act="tk" data-v="-1" ${dis}>−</button><b>${st.tickets}</b><button data-act="tk" data-v="1" ${dis}>+</button></div></div>
       <div class="row"><span>Tự động hô mỗi</span><div class="segs">${seg}</div></div>
     </div>
+    ${host ? botCardHtml(st) : ''}
     <details class="card how"><summary>Cách chơi (chạm để xem)</summary><ol>
         <li>Chủ phòng bấm <b>QUAY SỐ</b> (hoặc bật <b>TỰ HÔ</b>) để hô số.</li>
         <li>Số nào ra, chạm vào ô đó trên tờ của bạn để dò.</li>
         <li>Đủ 5 số đã dò trên một hàng thì bấm <b>KINH!</b>. Ai kinh đúng trước là thắng.</li>
+        <li>Có thể thêm <b>máy</b> vào phòng: máy tự dò và tự kinh sau vài giây (mức Dễ thì chậm hơn). Chơi một mình với máy thì số được hô tự động.</li>
       </ol></details>
     ${host
       ? `<button class="btn big" data-act="start">BẮT ĐẦU VÁN</button>
@@ -240,7 +259,8 @@ export function hostStartLoto() {
   st.players.forEach((p) => { st.lt[p.cid] = genTickets(st.tickets); });
   G.deck = shuffle(Array.from({ length: 90 }, (_, i) => i + 1));
   clearTimeout(G.autoTimer); G.dismissed = 0;
-  broadcast();
+  if (G.local) setAuto(true);                                   // một mình với máy thì không ai bấm QUAY SỐ hộ: tự hô (vẫn tắt được)
+  else broadcast();
 }
 /* Người vào giữa ván: chia tờ cho họ (người cũ vào lại thì giữ nguyên tờ đã có) */
 export function lotoOnJoined(cid) {
@@ -269,6 +289,7 @@ registerGame({
   id: 'loto', title: 'LÔ TÔ', name: 'Lô tô', icon: '🎱', cardTitle: 'Lô tô', blurb: '2–6 người · hô số, dò số, KINH!',
   createHint: 'Bạn làm chủ phòng: điện thoại của bạn sẽ hô số. Gửi mã phòng cho người chơi cùng.',
   maxPlayers: MAX_PLAYERS, joinMidGame: true, kickMidGame: true, panel: '#rGame',
+  bots: true, botTurn: lotoBotTurn, botAct: lotoBotAct, botDelay: lotoBotDelay,
   quietActs: ['kinh', 'draw'],
   hostStart: hostStartLoto, onResume: lotoResume, onPlayerJoined: lotoOnJoined, resetLocal: lotoResetLocal, onState: lotoOnState,
   renderLobby: renderLobbyLoto, renderGame: renderGameLoto, renderOver: renderOverLoto,
@@ -288,5 +309,8 @@ registerGame({
     board() { $('#rSheet').hidden = false; },
     closeboard() { $('#rSheet').hidden = true; },
     kinh() { pressKinh(); },
+    botadd() { hostAddBot(); },
+    botdel() { hostRemoveBot(); },
+    botlvl(b) { hostSetBotLevel(b.dataset.v); },
   },
 });
