@@ -96,6 +96,12 @@ const ICONS = {
     `${card(21.5, 34, -13, num(-2.5, 5, 15, INK, '10'), 23, 34)}
      ${card(43, 32, 10, `${num(-4.2, -4.2, 14, RED, 'A')}${at(0, 5.6, 1.8, 0, SUIT.heart(RED))}`, 23, 34)}`),
 
+  /* Bài cào: ba lá J, Q, K xòe quạt (bộ 3 tây) */
+  baicao: () => tile('#e8590c',
+    `${at(32, 58, 1, -30, card(0, -22, 0, num(0, 6, 16, INK, 'J'), 22, 31))}
+     ${at(32, 58, 1, 30, card(0, -22, 0, num(0, 6, 16, RED, 'Q'), 22, 31))}
+     ${at(32, 58, 1, 0, card(0, -23, 0, num(0, 6.5, 18, INK, 'K'), 22, 31))}`),
+
   /* Poker: đồng chip */
   poker: () => tile('#2d3561',
     `<circle cx="32" cy="32" r="22" fill="${CREAM}" ${OUT}/>
