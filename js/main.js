@@ -10,7 +10,7 @@ import './games/bida/index.js';
 import './games/tienlen/index.js';
 import './games/xidach/index.js';
 import './games/poker/index.js';
-import { Snd, makeEngine } from './core/audio.js';
+import { Snd } from './core/audio.js';
 import { hostLocal, isBot } from './core/bots.js';
 import { guestConnect } from './core/guest.js';
 import { broadcast, hostCreate, hostKick, pressReact, startRound } from './core/host.js';
@@ -19,14 +19,11 @@ import { initInstall, promptInstall } from './core/install.js';
 import { renderActionBar, renderOver, setGame } from './core/room.js';
 import { ensureName, fresh, leaveRoom, newSession, refreshResume, resetNet, shareRoom } from './core/session.js';
 import { applyTheme, saveSet, syncSettings } from './core/settings.js';
-import { Say, viNum } from './core/speech.js';
+import { Say } from './core/speech.js';
 import { G } from './core/state.js';
 import { keepAwake, show, toast } from './core/ui.js';
-import { $, LS, esc, randomCode, shuffle } from './core/util.js';
-import { genTicket, genTickets, validClaim } from './games/loto/rules.js';
+import { $, LS, esc, randomCode } from './core/util.js';
 import { GAMES, gameOf } from './games/registry.js';
-import { tlSnap, tlSounds } from './games/tienlen/index.js';
-import { analyze, beats, comboName, instantWin } from './games/tienlen/rules.js';
 
 /* Các trò: thứ tự import ở đây cũng là thứ tự hiện trên trang chính */
 
@@ -136,7 +133,3 @@ if (roomParam.length === 4) {
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__lo = { genTicket, genTickets, validClaim, shuffle };
-window.__tl = { analyze, beats, instantWin, comboName };
-window.__say = { viNum, Say };
-window.__snd = { make: makeEngine, snd: Snd, tlSounds, tlSnap, G };
