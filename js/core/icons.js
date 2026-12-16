@@ -51,6 +51,10 @@ const ICONS = {
      <circle cx="32" cy="13" r="5.4" fill="#ffc933" stroke="${INK}" stroke-width="2"/><circle cx="32" cy="51" r="5.4" fill="#ffc933" stroke="${INK}" stroke-width="2"/>`),
 
   /* Cờ chặt: bàn cờ chéo 5×5 và hai quân */
+  caro: () => tile('#0f8a7e',
+    '<path d="M24 10V54M40 10V54M10 24H54M10 40H54" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M13 13 21 21M21 13 13 21M27 27 37 37M37 27 27 37" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="47" cy="47" r="5" fill="none" stroke="#ffe28a" stroke-width="3.5"/>'),
+  cotuong: () => tile('#a8182d',
+    '<circle cx="32" cy="32" r="21" fill="#fdf0cd"/><circle cx="32" cy="32" r="17" fill="none" stroke="#b3122a" stroke-width="2"/><text x="32" y="40" text-anchor="middle" font-family="serif" font-size="23" font-weight="700" fill="#b3122a">帥</text>'),
   cochat: () => tile('#6c4df6',
     `<g fill="none" stroke="${CREAM}" stroke-linecap="round" stroke-linejoin="round">
        <rect x="13" y="13" width="38" height="38" stroke-width="3.4"/>

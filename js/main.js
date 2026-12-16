@@ -4,6 +4,8 @@ import './games/loto/index.js';
 import './games/baucua/index.js';
 import './games/oanquan/index.js';
 import './games/cochat/index.js';
+import './games/caro/index.js';
+import './games/cotuong/index.js';
 import './games/cangua/index.js';
 import './games/covua/index.js';
 import './games/bida/index.js';
@@ -30,7 +32,7 @@ import { GAMES, gameOf } from './games/registry.js';
 
 const quiet = (act) => act === 'react' || Object.values(GAMES).some((g) => (g.quietActs || []).includes(act));
 /* Logo mỗi trò: mặc định là logo vẽ sẵn (core/icons.js). Nếu trong thư mục logo/ có file ảnh tên <mã trò>.png
-   (loto, baucua, oanquan, cochat, cangua, covua, bida, tienlen, xidach, poker) thì tự dùng ảnh đó thay cho logo vẽ sẵn. */
+   (loto, baucua, oanquan, cochat, caro, cotuong, cangua, covua, bida, tienlen, xidach, poker) thì tự dùng ảnh đó thay cho logo vẽ sẵn. */
 function renderHome() {
   $('#gameList').innerHTML = Object.values(GAMES).map((g, i) =>
     `<article class="game" style="--i:${i}"><div class="ico${gameIcon(g.id) ? ' gi' : ''}" data-ico="${g.id}">${gameIcon(g.id) || g.icon}</div><div class="grow"><h3>${esc(g.cardTitle)}</h3><p>${esc(g.blurb)}</p></div><button class="btn" data-act="${g.id}">CHƠI</button></article>`).join('');
