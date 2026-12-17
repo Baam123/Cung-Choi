@@ -581,8 +581,10 @@ const BAR_HTML = `<div class="bibar"><div class="bipop" id="biPop" hidden>
   <button class="btn" data-act="bishoot" id="biGo"><span>ĐÁNH</span><small id="biPct">50%</small></button></div></div>`;
 export function renderBIBar(bar) {
   const st = G.st, bi = st.bi;
-  if (!bi) { bar.innerHTML = ''; bar.dataset.k = ''; return; }
-  if (bar.dataset.k !== 'bi') { bar.innerHTML = BAR_HTML; bar.dataset.k = 'bi'; }
+  if (!bi) { bar.innerHTML = ''; return; }
+  /* Dựng lại thanh nút nếu thiếu nút ĐÁNH. Không dựa vào cờ nhớ "đã dựng": sau ván trước, khung chung (room.js) ghi đè thanh
+     bằng nút VÁN MỚI, nên cờ cũ vẫn báo đã dựng và ván sau chỉ còn mỗi nút VÁN MỚI, không đánh được. */
+  if (!bar.querySelector('#biGo')) bar.innerHTML = BAR_HTML;
   const mine = isMine(), ready = mine && !G.biWait, nm = nameOfSeat(st, bi);
   let line;
   if (bi.over && !G.biAnim) line = '🏁 ' + esc(resultText(st));
