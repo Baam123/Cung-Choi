@@ -54,7 +54,7 @@ export function hostLocal() {
   G.role = 'host'; G.code = 'MÁY'; G.local = true; G.leaving = false;
   G.st = freshState(); G.st.game = G.game;
   G.st.players.push({ cid: G.cid, name: G.name, wins: 0, online: true, host: true });
-  const n = Math.min(3, gameOf(G.st).maxPlayers - 1);
+  const g = gameOf(G.st), n = Math.min(g.soloBots ?? 3, g.maxPlayers - 1);          // trò nào khai báo soloBots thì dùng số đó, không thì 3 máy
   for (let i = 0; i < n; i++) pushBot();
   show('room'); keepAwake(); broadcast();
 }

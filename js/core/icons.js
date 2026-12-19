@@ -113,6 +113,19 @@ const ICONS = {
      ${at(32, 58, 1, 30, card(0, -22, 0, num(0, 6, 16, RED, 'Q'), 22, 31))}
      ${at(32, 58, 1, 0, card(0, -23, 0, num(0, 6.5, 18, INK, 'K'), 22, 31))}`),
 
+  /* Bắn tàu: chiến hạm trên sóng biển, kèm tâm ngắm */
+  bantau: () => tile('#2b7fc0',
+    `<circle cx="47" cy="17" r="10" fill="none" stroke="${CREAM}" stroke-width="2.6"/>
+     <circle cx="47" cy="17" r="3.4" fill="${RED}" stroke="${INK}" stroke-width="1.6"/>
+     <path d="M47 4V10M47 24V30M34 17H40M54 17H60" stroke="${CREAM}" stroke-width="2.6" stroke-linecap="round"/>
+     <path d="M7 38H57L51 49H14Z" fill="#46556b" ${OUT}/>
+     <rect x="16" y="30" width="22" height="8" rx="2" fill="${CREAM}" ${OUT}/>
+     <rect x="23" y="22" width="9" height="8" rx="2" fill="${CREAM}" ${OUT}/>
+     <path d="M27.5 22V14" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+     <path d="M28 14.4 34 16.4 28 18.4Z" fill="${RED}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+     ${line('M38 34 50 29', INK, 2.4)}
+     <path d="M3 56Q9 51.5 15 56T27 56T39 56T51 56T61 55" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/>`),
+
   /* Poker: đồng chip */
   poker: () => tile('#2d3561',
     `<circle cx="32" cy="32" r="22" fill="${CREAM}" ${OUT}/>

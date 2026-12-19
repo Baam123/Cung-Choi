@@ -576,3 +576,61 @@ html[data-anim=off] .otc::before{animation:none!important}
   .bcc{aspect-ratio:1/.6}
   .bcgrid{margin:4px 0;gap:5px}
 }
+
+/* ===== Bắn tàu ===== */
+.btw{width:100%;max-width:360px;margin:6px auto}
+.btg{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:1px;width:100%;aspect-ratio:1;padding:2px;background:#0b3556;border-radius:10px;touch-action:manipulation}
+.btc{position:relative;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:2px;background:#1f6fa8;cursor:default;-webkit-tap-highlight-color:transparent}
+#btEn.can .btc:not(.hit):not(.miss):not(.sk){cursor:pointer;background:#2478b6}
+#btEn.can{box-shadow:0 0 0 2px var(--gold)}
+#btMy .btc{cursor:pointer}
+.btc.sh{background:#c3ccd6;box-shadow:inset 0 0 0 1px #6f7d8c}
+.btc.sh.mate{background:#e6d493}
+.btc.psel{background:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
+.btc.sk{background:#2b3745;box-shadow:inset 0 0 0 1px #0d1620}
+.btc.rv{background:#9aabbd;box-shadow:inset 0 0 0 1px #5d6c7c}
+.btc.miss::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#ffffffc4}
+.btc.hit::after{content:"";position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a8a,#e5384f 60%,#a8182d);box-shadow:0 0 5px #ff6b6b}
+.btc.sel{box-shadow:inset 0 0 0 3px #fff}
+.btc.sel::before{content:"";position:absolute;left:50%;top:14%;bottom:14%;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 3px #000a}
+.btc.sel::after{content:"";position:absolute;top:50%;left:14%;right:14%;height:2px;margin-top:-1px;background:#fff;box-shadow:0 0 3px #000a}
+.btc.last{box-shadow:inset 0 0 0 2px #ffe28a}
+.btc.last::after{animation:btpop .38s var(--e-spring)}
+.btc.hit.last::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #ffb199;animation:btring .55s ease-out forwards}
+@keyframes btpop{from{transform:scale(.1);opacity:.2}to{transform:scale(1);opacity:1}}
+@keyframes btring{from{transform:scale(.4);opacity:1}to{transform:scale(2.2);opacity:0}}
+html[data-anim=off] .btc::after,html[data-anim=off] .btc::before{animation:none!important}
+.btmsg{min-height:22px;margin:6px 0 4px;text-align:center;font-size:14px;font-weight:600;color:var(--gold)}
+.btmine{display:flex;align-items:flex-start;gap:10px}
+.btmine .btinfo{flex:1;min-width:0}
+.btmine .btw{flex:0 0 44%;max-width:190px;margin:0}
+.btmine.big{display:block}
+.btmine.big .btw{max-width:360px;margin:6px auto}
+.btstrip b{max-width:none;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btstrip .sc{flex:none;white-space:nowrap}
+.btstrip u{text-decoration:none;color:var(--gold)}
+.btmine .btstrip b{white-space:normal;line-height:1.25}
+.bttray{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.btship{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:70px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--txt);
+  transition:transform .12s var(--e-out),border-color .2s}
+.btship:active{transform:scale(.95)}
+.btship .sq{display:flex;gap:2px}
+.btship .sq i{width:12px;height:12px;border-radius:2px;background:#c3ccd6;box-shadow:inset 0 0 0 1px #6f7d8c}
+.btship small{font-size:11px;color:var(--mute)}
+.btship.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--ring)}
+.btship.done::after{content:"✓";position:absolute;top:2px;right:6px;font-size:12px;font-weight:800;color:var(--gold)}
+.btctl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.btctl .ghostbtn{min-height:40px;padding:6px 4px;font-size:13px}
+.btteams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btteam{min-width:0;padding:10px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface)}
+.btteam h4{margin:0 0 6px;font:700 12px var(--display);letter-spacing:.14em;color:var(--gold)}
+.btm{padding:3px 0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btm.mute{color:var(--mute)}
+.btteam .ghostbtn{width:100%;margin-top:6px;min-height:36px;padding:6px;font-size:12px}
+@media (max-height:720px){
+  .btw{max-width:300px}
+  .btmine .btw{max-width:160px}
+  .btmine.big .btw{max-width:300px}
+  .btmsg{margin:4px 0 2px}
+  #s-room:has(#rBT:not([hidden])) #rPlayers{display:none}                  /* tên và đội đã có ở hai thanh trên/dưới bàn */
+}
