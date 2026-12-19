@@ -53,6 +53,13 @@ const ICONS = {
   /* Cờ chặt: bàn cờ chéo 5×5 và hai quân */
   caro: () => tile('#0f8a7e',
     '<path d="M24 10V54M40 10V54M10 24H54M10 40H54" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M13 13 21 21M21 13 13 21M27 27 37 37M37 27 27 37" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="47" cy="47" r="5" fill="none" stroke="#ffe28a" stroke-width="3.5"/>'),
+  /* Cờ lật (Othello): bàn xanh, quân đen trắng xen kẽ */
+  othello: () => tile('#1c7c54',
+    `<path d="M32 10V54M10 32H54" stroke="#0b4a30" stroke-opacity=".55" stroke-width="2"/>
+     <circle cx="22.5" cy="22.5" r="9.2" fill="#171a21" ${OUT}/><circle cx="41.5" cy="22.5" r="9.2" fill="${CREAM}" ${OUT}/>
+     <circle cx="22.5" cy="41.5" r="9.2" fill="${CREAM}" ${OUT}/><circle cx="41.5" cy="41.5" r="9.2" fill="#171a21" ${OUT}/>
+     <path d="M17.5 19.5C19 17.5 21 16.6 23.4 16.6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+     <path d="M36.5 38.5C38 36.5 40 35.6 42.4 35.6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>`),
   cotuong: () => tile('#a8182d',
     '<circle cx="32" cy="32" r="21" fill="#fdf0cd"/><circle cx="32" cy="32" r="17" fill="none" stroke="#b3122a" stroke-width="2"/><text x="32" y="40" text-anchor="middle" font-family="serif" font-size="23" font-weight="700" fill="#b3122a">帥</text>'),
   cochat: () => tile('#6c4df6',
