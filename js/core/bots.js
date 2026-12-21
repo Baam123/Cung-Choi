@@ -36,15 +36,21 @@ export function hostSetBotLevel(level) {
 
 /* Tới lượt máy thì chờ một chút (như người đang nghĩ) rồi mới đánh. Được gọi sau mỗi lần trạng thái ván đổi. */
 export function scheduleBot() {
-  clearTimeout(G.botTimer);
-  if (G.role !== 'host' || G.leaving) return;
+  if (G.role !== 'host' || G.leaving) { clearTimeout(G.botTimer); G.botKey = null; return; }
   const st = G.st, game = gameOf(st);
-  if (st.phase !== 'playing' || !game.botTurn) return;
+  if (st.phase !== 'playing' || !game.botTurn) { clearTimeout(G.botTimer); G.botKey = null; return; }
   const cid = game.botTurn(st);
-  if (!cid) return;
+  if (!cid) { clearTimeout(G.botTimer); G.botKey = null; return; }
+  /* Vẫn là máy đó đang chờ tới lúc đánh (vd. Lô tô: số mới được hô trong lúc máy chuẩn bị kinh) thì giữ nguyên bộ đếm giờ,
+     nếu reset mỗi lần broadcast thì khi khoảng hô số ngắn hơn thời gian suy nghĩ của máy, máy sẽ không bao giờ kịp đánh. */
+  const key = st.game + ':' + st.round + ':' + cid;
+  if (G.botKey === key) return;
+  clearTimeout(G.botTimer);
+  G.botKey = key;
   const extra = game.botDelay ? game.botDelay(st) : 0;     // trò có hoạt ảnh thì chờ xong hoạt ảnh
   G.botTimer = setTimeout(() => {
-    if (G.role !== 'host' || G.leaving || G.st.phase !== 'playing' || game.botTurn(G.st) !== cid) return;
+    G.botKey = null;
+    if (G.role !== 'host' || G.leaving || G.st.phase !== 'playing' || game.botTurn(G.st) !== cid) { scheduleBot(); return; }
     game.botAct(cid);
   }, 700 + Math.random() * 800 + extra);
 }
