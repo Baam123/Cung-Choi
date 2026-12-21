@@ -636,3 +636,7 @@ html[data-anim=off] .btc::after,html[data-anim=off] .btc::before{animation:none!
   .btmsg{margin:4px 0 2px}
   #s-room:has(#rBT:not([hidden])) #rPlayers{display:none}                  /* tên và đội đã có ở hai thanh trên/dưới bàn */
 }
+
+/* Binh xập xám */
+.bnrow{display:flex;justify-content:center;gap:4px;padding:4px 0 8px}
+.bnrow .pc.sel{transform:translateY(-6px);box-shadow:0 0 0 3px var(--gold)}
