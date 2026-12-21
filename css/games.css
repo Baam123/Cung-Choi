@@ -640,3 +640,12 @@ html[data-anim=off] .btc::after,html[data-anim=off] .btc::before{animation:none!
 /* Binh xập xám */
 .bnrow{display:flex;justify-content:center;gap:4px;padding:4px 0 8px}
 .bnrow .pc.sel{transform:translateY(-6px);box-shadow:0 0 0 3px var(--gold)}
+
+/* Domino */
+.dmrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;padding:6px 0}
+.dmt{display:inline-flex;flex-direction:column;background:#f7f2e4;border-radius:6px;padding:2px;box-shadow:0 2px 4px #0006}
+.dmt.h{flex-direction:row}
+.dmt i{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:24px;height:24px;padding:2px}
+.dmt i+i{border-top:1px solid #0005}.dmt.h i+i{border-top:0;border-left:1px solid #0005}
+.dmt b{width:5px;height:5px;border-radius:50%;background:#1c1c1c;place-self:center}
+.dmt.sel{transform:translateY(-6px);box-shadow:0 0 0 3px var(--gold)}.dmt.dim{opacity:.45}

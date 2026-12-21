@@ -15,6 +15,7 @@ import './games/tienlen/index.js';
 import './games/xidach/index.js';
 import './games/baicao/index.js';
 import './games/binh/index.js';
+import './games/domino/index.js';
 import './games/poker/index.js';
 import { Snd } from './core/audio.js';
 import { hostLocal, isBot } from './core/bots.js';
