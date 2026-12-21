@@ -21,7 +21,7 @@ import { guestConnect } from './core/guest.js';
 import { broadcast, hostCreate, hostKick, pressReact, startRound } from './core/host.js';
 import { gameIcon } from './core/icons.js';
 import { initInstall, promptInstall } from './core/install.js';
-import { renderActionBar, renderOver, setGame } from './core/room.js';
+import { renderActionBar, renderOver, setGame, togglePlayers } from './core/room.js';
 import { ensureName, fresh, leaveRoom, newSession, refreshResume, resetNet, shareRoom } from './core/session.js';
 import { applyTheme, saveSet, syncSettings } from './core/settings.js';
 import { Say } from './core/speech.js';
@@ -105,6 +105,7 @@ document.addEventListener('click', (e) => {
     case 'track': G.set.track = v; saveSet(); Snd.unlock(); Snd.musicSync(); syncSettings(); break;
     case 'kick': if (G.role === 'host' && (isBot(b.dataset.cid) || confirm('Mời người này ra khỏi phòng?'))) hostKick(b.dataset.cid); break;
     case 'react': pressReact(b.dataset.e); break;
+    case 'plist': togglePlayers(); break;
     case 'install':
       promptInstall();
       break;

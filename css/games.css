@@ -75,6 +75,7 @@ html[data-anim=off] .ring{display:none}
 .modal h2{margin:6px 0 12px;font:800 24px/1.2 var(--display);color:var(--gold)}
 .winrow{display:flex;gap:6px;justify-content:center;margin:8px 0 14px}
 .scores{margin:12px 0 16px;border-top:1px solid var(--line)}
+.scores.many{max-height:30vh;max-height:30dvh;overflow-y:auto;overscroll-behavior:contain}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
 .modal .btn,.modal .ghostbtn{width:100%;margin-top:8px}
 .busy{position:fixed;inset:0;z-index:60;background:#000b;display:grid;place-items:center;text-align:center;padding:20px}
@@ -546,9 +547,10 @@ html[data-anim=off] .otc::before{animation:none!important}
 
 /* ===== Màn hình thấp (≤ 720px, vd 360×640): gọn phần đầu để bàn/bài của mình không bị thanh nút che ===== */
 @media (max-height:720px){
-  .players{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:4px 0 6px;padding-bottom:2px;scrollbar-width:none}
-  .players::-webkit-scrollbar{display:none}
-  .players>*{flex:none}
+  .players{margin:4px 0 6px;gap:4px}                                           /* danh sách tên vẫn 2 dòng + ô "…" (room.js) nhưng thu nhỏ chip để không tốn thêm chỗ */
+  .players .chip{min-height:26px;padding:0 9px;font-size:12px;gap:4px}
+  .players .chip.more{min-width:38px;padding:0 11px;font-size:14px}
+  .players .kick{width:18px;height:18px}
   .react{margin:0 0 4px;gap:5px}
   .react button{width:30px;height:30px;font-size:15px}
   /* poker: bài của mình lên trên thanh nút */
