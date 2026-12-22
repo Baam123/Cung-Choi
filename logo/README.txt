@@ -9,6 +9,7 @@ Trò nào có file thì app dùng ảnh đó, trò nào chưa có file thì vẫ
   cochat.png    Cờ chặt
   cangua.png    Cá ngựa
   covua.png     Cờ vua
+  cothu.png     Cờ thú
   bida.png      Bi-a
   tienlen.png   Tiến lên miền Nam
   xidach.png    Xì dách
