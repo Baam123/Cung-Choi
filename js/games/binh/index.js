@@ -139,7 +139,9 @@ registerGame({
   guestMessage(m) {
     if (m.t !== 'bnhand') return false;
     G.bnHand = Array.isArray(m.hand) ? m.hand.filter((i) => Number.isInteger(i) && i >= 0 && i < 52) : [];
-    G.bnRound = m.round; render(); return true;
+    G.bnRound = m.round;
+    if (G.st.bn && G.st.bn.done[G.cid]) G.bnMine = null;      // đã được xếp hộ lúc mất kết nối: bỏ bản xếp dở trên máy, hiện đúng bài đã nộp
+    render(); return true;
   },
   onTap(e) {
     const el = e.target.closest && e.target.closest('#rBinh .pc[data-i]');

@@ -50,7 +50,7 @@ const ICONS = {
      <g fill="#e8505b"><circle cx="25.5" cy="23" r="1.5"/><circle cx="38.5" cy="32" r="1.5"/><circle cx="25.5" cy="41" r="1.5"/><circle cx="38.5" cy="41" r="1.5"/></g>
      <circle cx="32" cy="13" r="5.4" fill="#ffc933" stroke="${INK}" stroke-width="2"/><circle cx="32" cy="51" r="5.4" fill="#ffc933" stroke="${INK}" stroke-width="2"/>`),
 
-  /* Cờ chặt: bàn cờ chéo 5×5 và hai quân */
+  /* Cờ caro: hai dấu X và một dấu O trên lưới */
   caro: () => tile('#0f8a7e',
     '<path d="M24 10V54M40 10V54M10 24H54M10 40H54" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M13 13 21 21M21 13 13 21M27 27 37 37M37 27 27 37" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="47" cy="47" r="5" fill="none" stroke="#ffe28a" stroke-width="3.5"/>'),
   /* Cờ lật (Othello): bàn xanh, quân đen trắng xen kẽ */
@@ -62,6 +62,7 @@ const ICONS = {
      <path d="M36.5 38.5C38 36.5 40 35.6 42.4 35.6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>`),
   cotuong: () => tile('#a8182d',
     '<circle cx="32" cy="32" r="21" fill="#fdf0cd"/><circle cx="32" cy="32" r="17" fill="none" stroke="#b3122a" stroke-width="2"/><text x="32" y="40" text-anchor="middle" font-family="serif" font-size="23" font-weight="700" fill="#b3122a">帥</text>'),
+  /* Cờ chặt: bàn cờ chéo và hai quân */
   cochat: () => tile('#6c4df6',
     `<g fill="none" stroke="${CREAM}" stroke-linecap="round" stroke-linejoin="round">
        <rect x="13" y="13" width="38" height="38" stroke-width="3.4"/>
@@ -132,6 +133,19 @@ const ICONS = {
      <circle cx="32" cy="32" r="16" fill="none" stroke="${RED}" stroke-width="5.4" stroke-dasharray="8.1 4.6" transform="rotate(-8 32 32)"/>
      <circle cx="32" cy="32" r="10.8" fill="${CREAM}" stroke="${INK}" stroke-width="1.8"/>
      ${at(32, 32.5, 1.45, 0, SUIT.spade(INK))}`),
+
+  /* Binh xập xám: 13 lá xếp ba chi (3 – 5 – 5) */
+  binh: () => tile('#8a3d91', [[3, 13.5, 'shd'], [5, 32, 'dshds'], [5, 50.5, 'hsdsh']].map(([n, y, s]) =>
+    [...s.slice(0, n)].map((k, i) => card(32 + (i - (n - 1) / 2) * 9.6, y, 0,
+      at(-0.6, 0, 0.66, 0, k === 's' ? SUIT.spade(INK) : k === 'h' ? SUIT.heart(RED) : SUIT.diamond(RED)), 11.6, 16)).join('')).join('')),
+
+  /* Domino: hai quân nghiêng */
+  domino: () => {
+    const domi = (x, y, a, pips) => at(x, y, 1, a, `<rect x="-11" y="-20" width="22" height="40" rx="5" fill="${CREAM}" ${OUT}/><path d="M-7 0H7" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>${pips.map(([px, py, f]) => `<circle cx="${px}" cy="${py}" r="2.5" fill="${f || INK}"/>`).join('')}`);
+    return tile('#4a5a70',
+      `${domi(20.5, 29, -14, [[-5, -15], [5, -15], [0, -10], [-5, -5], [5, -5], [-5, 5, RED], [0, 10, RED], [5, 15, RED]])}
+       ${domi(44.5, 36, 13, [[-5, -15, RED], [5, -5, RED], [-5, 5], [5, 5], [-5, 10], [5, 10], [-5, 15], [5, 15]])}`);
+  },
 };
 
 /* chuỗi SVG logo của trò id; trò chưa có logo thì trả về chuỗi rỗng (trang chủ sẽ dùng biểu tượng chữ cũ) */
