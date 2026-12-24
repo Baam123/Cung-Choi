@@ -545,8 +545,8 @@ html[data-anim=off] .otc::before{animation:none!important}
 .bcp .xdh .good{flex:none}
 #rPK .felt .board{background:#0000003d;border:0;border-radius:12px}                      /* nền tối cố định để ô trống nhìn rõ ở mọi giao diện */
 
-/* ===== Màn hình thấp (≤ 720px, vd 360×640): gọn phần đầu để bàn/bài của mình không bị thanh nút che ===== */
-@media (max-height:720px){
+/* ===== Màn hình thấp (≤ 820px, vd 360×640, 412×780): gọn phần đầu để bàn/bài của mình không bị thanh nút che ===== */
+@media (max-height:820px){
   .players{margin:4px 0 6px;gap:4px}                                           /* danh sách tên vẫn 2 dòng + ô "…" (room.js) nhưng thu nhỏ chip để không tốn thêm chỗ */
   .players .chip{min-height:26px;padding:0 9px;font-size:12px;gap:4px}
   .players .chip.more{min-width:38px;padding:0 11px;font-size:14px}
@@ -577,6 +577,25 @@ html[data-anim=off] .otc::before{animation:none!important}
   .bcp{padding:4px 6px}
   .bcc{aspect-ratio:1/.6}
   .bcgrid{margin:4px 0;gap:5px}
+  #rBC .xdrow{margin:4px 0;gap:5px}
+  #rBC .xdme{margin-top:0;padding:4px 10px}
+  /* binh xập xám: thấy đủ 3 chi và dòng báo binh lủng trên thanh nút */
+  #rBinh .xdrow{margin:4px 0;gap:5px}
+  #rBinh .xds{padding:4px 8px}
+  #rBinh .xds small{margin-top:1px}
+  #rBinh .xdme{margin-top:4px;padding:5px 8px}
+  #rBinh .xdme .xdh{margin-bottom:1px}
+  #rBinh .bnrow{padding:3px 0}
+  #rBinh .bnrow .pc.sel{transform:translateY(-3px)}
+  #rBinh .xdme .pc{height:60px}
+}
+@media (max-height:700px){
+  /* bầu cua, màn rất thấp: 4–6 người đặt đủ cửa vẫn thấy hết hai hàng ô cược */
+  #rBC .xdrow.g3 .pks{padding:3px 4px}
+  #rBC .bcp .bcb{margin-top:0;line-height:1.2}
+  #rBC .bcdie{width:34px;height:34px;font-size:21px}
+  #rBC .bcc{aspect-ratio:1/.55}
+  #rBC .bci{font-size:26px}
 }
 
 /* ===== Bắn tàu ===== */
@@ -629,11 +648,14 @@ html[data-anim=off] .btc::after,html[data-anim=off] .btc::before{animation:none!
 .btm{padding:3px 0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btm.mute{color:var(--mute)}
 .btteam .ghostbtn{width:100%;margin-top:6px;min-height:36px;padding:6px;font-size:12px}
-@media (max-height:720px){
+@media (max-height:820px){
   .btw{max-width:300px}
   .btmine .btw{max-width:160px}
   .btmine.big .btw{max-width:300px}
-  .btmsg{margin:4px 0 2px}
+  /* lúc bắn: màn thấp thì thu bàn địch vừa đủ để vẫn thấy hạm đội của mình bên dưới, không phải cuộn */
+  #btEnW{margin:4px auto;max-width:clamp(250px,calc(100vh - 370px),300px);max-width:clamp(250px,calc(100dvh - 370px),300px)}
+  .btmsg{margin:2px 0;min-height:20px}
+  .bttray{margin:5px 0}
   #s-room:has(#rBT:not([hidden])) #rPlayers{display:none}                  /* tên và đội đã có ở hai thanh trên/dưới bàn */
 }
 
