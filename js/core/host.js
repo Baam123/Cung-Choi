@@ -1,5 +1,6 @@
 /* Phía chủ phòng: tạo phòng, nhận tin nhắn, cảm xúc, mời ra */
 import { Snd } from './audio.js';
+import { chatHistory, hostChat } from './chat.js';
 import { isBot, scheduleBot } from './bots.js';
 import { onState } from './room.js';
 import { refreshResume, saveHost } from './session.js';
@@ -105,7 +106,10 @@ export function hostOnData(conn, m) {
     if (old && old !== conn) { try { old.close(); } catch (e) {} }
     p.online = true;
     broadcast();
+    chatHistory(conn);
     if (game.onPlayerJoined) game.onPlayerJoined(cid);
+  } else if (m.t === 'chat' && conn._cid) {
+    hostChat(conn._cid, m.text);
   } else if (m.t === 'react' && conn._cid) {
     hostReact(conn._cid, m.e);
   } else if (conn._cid) {

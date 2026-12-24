@@ -20,6 +20,7 @@ import './games/domino/index.js';
 import './games/poker/index.js';
 import { Snd } from './core/audio.js';
 import { hostLocal, isBot } from './core/bots.js';
+import { closeChat } from './core/chat.js';
 import { guestConnect } from './core/guest.js';
 import { broadcast, hostCreate, hostKick, pressReact, startRound } from './core/host.js';
 import { gameIcon } from './core/icons.js';
@@ -57,6 +58,7 @@ renderHome();
 const askLeave = () => confirm(G.role === 'host' ? 'Đóng phòng? Mọi người sẽ bị thoát.' : 'Rời phòng?');
 onBackButton(() => {                                   // nút Back: đóng hộp thoại → hủy kết nối → hỏi rời phòng → về trang chủ
   if (!$('#rSettings').hidden) { $('#rSettings').hidden = true; pushSub(); return; }
+  if (closeChat()) { pushSub(); return; }
   if (!$('#rSheet').hidden) { $('#rSheet').hidden = true; pushSub(); return; }
   if (!$('#busy').hidden) { leaveRoom(true); show('loto'); return; }
   const active = document.querySelector('.screen.active');

@@ -1,5 +1,6 @@
 /* Phía người chơi: vào phòng, nhận trạng thái */
 import { Snd } from './audio.js';
+import { chatGuest } from './chat.js';
 import { floatReact } from './host.js';
 import { roomKey } from './net.js';
 import { onState, renderBanner } from './room.js';
@@ -72,6 +73,8 @@ export function guestOnData(m) {
     if (!G.joined) { G.joined = true; clearBusy(); show('room'); saveGuest(); keepAwake(); }
     G.lost = false; G.retryN = 0;
     G.st = m.st; onState();
+  } else if (m.t === 'chat' || m.t === 'chatlog') {
+    chatGuest(m);
   } else if (m.t === 'toast') {
     toast(m.msg); Snd.sfx('err');
   } else if (m.t === 'started') {
