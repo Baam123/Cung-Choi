@@ -2,6 +2,7 @@
 import { Snd } from './audio.js';
 import { chatHistory, hostChat } from './chat.js';
 import { isBot, scheduleBot } from './bots.js';
+import { peerOpts } from './net.js';
 import { onState } from './room.js';
 import { refreshResume, saveHost } from './session.js';
 import { G, freshState } from './state.js';
@@ -17,7 +18,7 @@ export function hostCreate(code, resume, attempt) {
   setBusy(resume ? 'Đang mở lại phòng ' + code + '…' : 'Đang tạo phòng…');
   if (typeof Peer === 'undefined') { clearBusy(); toast('Không tải được thư viện kết nối'); G.role = null; return; }
   let peer;
-  try { peer = new Peer(ID_PREFIX + code); } catch (e) { clearBusy(); toast('Không khởi tạo được kết nối'); G.role = null; return; }
+  try { peer = new Peer(ID_PREFIX + code, peerOpts()); } catch (e) { clearBusy(); toast('Không khởi tạo được kết nối'); G.role = null; return; }
   G.peer = peer;
   const alive = () => G.peer === peer && !G.leaving;
   let opened = false;
