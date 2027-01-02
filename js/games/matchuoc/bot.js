@@ -1,9 +1,13 @@
 /* Máy chơi Mạt chược (hàm thuần). Chỉ dùng bài của chính nó và những gì cả bàn cùng thấy, không nhìn lén.
    Cách nghĩ: đếm còn thiếu bao nhiêu bước nữa thì ù (shanten), đánh quân làm con số đó nhỏ nhất
    và còn nhiều quân "đợi" nhất.
-     'easy'   — đôi lúc đánh bừa, ít để ý quân đợi.
-     'normal' — tính cả quân đợi, chỉ ăn/phỗng khi thật sự tiến gần hơn. */
-import { counts, kindOf, selfKongs } from './rules.js';
+     'easy'   — mức Dễ: đôi lúc đánh bừa, ít để ý quân đợi, đủ 4 phu + 1 đôi là ù.
+     'nice'   — mức Vừa: nuôi bài đẹp, chưa đẹp thì chưa ù (gần hết bài mới chịu ù bài thường).
+     'normal' — đánh hộ người bị mất kết nối: tính cả quân đợi, đủ bộ là ù. */
+import { counts, isWin, kindOf, selfKongs } from './rules.js';
+
+/* Tường bài còn từ chừng này quân trở xuống thì máy mức Vừa thôi nuôi bài đẹp, đủ bộ là ù (để ván không hoà suông) */
+export const LATE_WALL = 40;
 
 const memo = new Map();
 /* Các cách tách một chất thành [số phu, số bộ dở, có mắt chưa]. seq = chất này ghép được dây liên tiếp */
@@ -95,11 +99,112 @@ export function chooseDiscard(view, level, rnd = Math.random) {
   return ids.includes(view.drawn) ? view.drawn : ids[0];
 }
 
+/* ---------- bài đẹp (máy mức Vừa). Trúng một kiểu là đủ:
+   một chất (được kèm chữ) · toàn phỗng · có phỗng chữ (Trung, Phát, Bạch hoặc gió chỗ mình ngồi) ---------- */
+const niceHonors = (seat) => [31, 32, 33, 27 + seat];
+const suitOf = (k) => (k < 27 ? (k / 9) | 0 : -1);          // -1 = quân chữ
+
+/* hand = bài trên tay đã gồm quân ù */
+export function isNice(hand, melds, seat) {
+  if (!isWin(hand)) return false;
+  const suits = new Set([...hand, ...melds.flatMap((m) => m.tiles)].map((id) => suitOf(kindOf(id))));
+  suits.delete(-1);
+  if (suits.size <= 1) return true;
+  const c = counts(hand);
+  if (!melds.some((m) => m.type === 'chi') && c.every((n) => n === 0 || n === 2 || n === 3) && c.filter((n) => n === 2).length === 1) return true;
+  return niceHonors(seat).some((k) => c[k] >= 3 || melds.some((m) => kindOf(m.tiles[0]) === k));
+}
+/* Giống shanten() nhưng là khoảng cách tới một bài đẹp: lấy kiểu gần nhất trong ba kiểu trên */
+function niceShanten(c, melds, seat, seen) {
+  let best = 9;
+  for (let u = 0; u < 3; u++) {                                              // một chất
+    if (melds.some((m) => { const s = suitOf(kindOf(m.tiles[0])); return s >= 0 && s !== u; })) continue;
+    best = Math.min(best, shanten(c.map((n, k) => (suitOf(k) < 0 || suitOf(k) === u ? n : 0)), melds.length));
+  }
+  if (!melds.some((m) => m.type === 'chi')) {                                // toàn phỗng
+    let sets = melds.length, pairs = 0;
+    c.forEach((n) => { if (n >= 3) sets++; else if (n === 2) pairs++; });
+    const need = 4 - Math.min(4, sets), fromPairs = Math.min(need, Math.max(0, pairs - 1));
+    best = Math.min(best, fromPairs + 2 * (need - fromPairs) + (pairs ? 0 : 1) - 1);
+  }
+  for (const h of niceHonors(seat)) {                                        // có phỗng chữ
+    if (melds.some((m) => kindOf(m.tiles[0]) === h)) return Math.min(best, shanten(c, melds.length));
+    const need = 3 - Math.min(3, c[h]);
+    if (melds.length >= 4 || need > 4 - seen[h]) continue;                   // không còn đủ quân
+    const rest = c.slice(); rest[h] = 0;
+    best = Math.min(best, shanten(rest, melds.length + 1) + need);
+  }
+  return best;
+}
+function niceDiscard(view, rnd) {
+  const c = counts(view.hand), dist = () => niceShanten(c, view.melds, view.seat, view.seen);
+  const cand = [];
+  for (let k = 0; k < 34; k++) {
+    if (!c[k]) continue;
+    const alone = lonely(c, k);
+    c[k]--;
+    cand.push({ k, s: dist(), alone, w: 0 });
+    c[k]++;
+  }
+  const low = Math.min(...cand.map((x) => x.s));
+  const top = cand.filter((x) => x.s === low);
+  top.forEach((x) => {
+    c[x.k]--;
+    for (let k = 0; k < 34; k++) {
+      if (view.seen[k] >= 4) continue;
+      c[k]++;
+      if (dist() < x.s) x.w += 4 - view.seen[k];
+      c[k]--;
+    }
+    c[x.k]++;
+  });
+  top.sort((a, b) => b.w - a.w || b.alone - a.alone || rnd() - 0.5);
+  const ids = view.hand.filter((id) => kindOf(id) === top[0].k);
+  return ids.includes(view.drawn) ? view.drawn : ids[0];
+}
+function niceTurn(view, rnd) {
+  const c = counts(view.hand), dist = (a, melds) => niceShanten(a, melds, view.seat, view.seen);
+  if (view.drawn !== null) {
+    if (isNice(view.hand, view.melds, view.seat)) return { type: 'hu' };
+    for (const k of selfKongs(view.hand, view.melds)) {
+      const after = c.slice(); after[k.kind] = 0;
+      const without = c.slice(); without[k.kind]--;
+      const melds = k.type === 'ckong' ? [...view.melds, { type: 'ckong', tiles: [k.kind * 4] }] : view.melds;
+      if (dist(after, melds) <= dist(without, view.melds)) return { type: 'kong', kind: k.kind };
+    }
+  }
+  return { type: 'discard', id: niceDiscard(view, rnd) };
+}
+function niceClaim(view, opts) {
+  if (opts.hu && isNice([...view.hand, view.last], view.melds, view.seat)) return { type: 'hu' };
+  const c = counts(view.hand), dist = (a, melds) => niceShanten(a, melds, view.seat, view.seen);
+  const now = dist(c, view.melds);
+  const take = (type, ids) => {
+    const a = c.slice(); ids.forEach((id) => a[kindOf(id)]--);
+    return { a, melds: [...view.melds, { type, tiles: [...ids, view.last] }] };
+  };
+  const bestAfter = (type, ids) => {                     // ăn/phỗng xong còn phải đánh 1 quân
+    const { a, melds } = take(type, ids);
+    let best = 9;
+    for (let k = 0; k < 34; k++) if (a[k]) { a[k]--; best = Math.min(best, dist(a, melds)); a[k]++; }
+    return best;
+  };
+  if (opts.kong) { const { a, melds } = take('kong', opts.kong); if (dist(a, melds) <= now) return { type: 'kong' }; }
+  if (opts.pong && bestAfter('pong', opts.pong) < now) return { type: 'pong' };
+  let pick = -1, low = now;
+  opts.chi.forEach((ids, i) => { const s = bestAfter('chi', ids); if (s < low) { low = s; pick = i; } });
+  return pick >= 0 ? { type: 'chi', v: pick } : { type: 'pass' };
+}
+
 export function chooseTurn(view, level, rnd = Math.random) {
+  if (level === 'nice') {
+    if (view.wall > LATE_WALL) return niceTurn(view, rnd);
+    level = 'normal';
+  }
   const c = counts(view.hand), melds = view.melds.length;
   if (view.drawn !== null) {
     if (shanten(c, melds) === -1) return { type: 'hu' };
-    for (const k of selfKongs(view.hand, view.melds)) {
+    for (const k of view.wall ? selfKongs(view.hand, view.melds) : []) {     // hết tường thì không khui được (engine từ chối, ván sẽ đứng)
       const after = c.slice();
       after[k.kind] = 0;
       const without = c.slice(); without[k.kind]--;
@@ -111,6 +216,10 @@ export function chooseTurn(view, level, rnd = Math.random) {
 
 /* Trả lời lời hỏi: opts như claimsFor(). Trả về {type, v} */
 export function chooseClaim(view, opts, level, rnd = Math.random) {
+  if (level === 'nice') {
+    if (view.wall > LATE_WALL) return niceClaim(view, opts);
+    level = 'normal';
+  }
   if (opts.hu) return { type: 'hu' };
   const c = counts(view.hand), melds = view.melds.length, now = shanten(c, melds);
   const after = (ids) => { const a = c.slice(); ids.forEach((id) => a[kindOf(id)]--); return a; };

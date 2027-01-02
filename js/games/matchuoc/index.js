@@ -8,7 +8,7 @@ import { G } from '../../core/state.js';
 import { toast, vibrate } from '../../core/ui.js';
 import { $, LS, esc, shuffle } from '../../core/util.js';
 import { registerGame } from '../registry.js';
-import { chooseClaim, chooseTurn } from './bot.js';
+import { LATE_WALL, chooseClaim, chooseTurn } from './bot.js';
 import * as E from './engine.js';
 import './land.js';
 import { animateTable, resetMotion } from './motion.js';
@@ -20,6 +20,8 @@ const save = () => G.local || LS.set('bc_matchuoc', { code: G.code, d: data() })
 const seatOf = (cid) => (G.st.mj ? G.st.mj.order.indexOf(cid) : -1);
 const isBotCid = (st, cid) => st.players.some((p) => p.cid === cid && p.bot);
 const isOff = (cid) => G.st.players.some((p) => p.cid === cid && !p.online && !p.bot);
+const BOT_SLOW = 900;                                   // máy nghĩ thêm chừng này (ms) cho nhịp chơi đỡ vội; muốn nhanh/chậm thì đổi số này
+const botStyle = () => (G.st.botLevel === 'easy' ? 'easy' : 'nice');
 
 /* ---------- chủ phòng ---------- */
 function sendHandTo(cid) {
@@ -65,7 +67,10 @@ function hostMove(cid, m) {
   if (m.kind === 'discard') act((pub, priv) => E.discard(pub, priv, s, m.tile));
   else if (m.kind === 'hu') act((pub, priv) => E.selfWin(pub, priv, s));
   else if (m.kind === 'kong') act((pub, priv) => E.selfKong(pub, priv, s, m.k));
-  else if (m.kind === 'claim' && m.seq === G.st.mj.seq) act((pub, priv) => E.respond(pub, priv, s, m.type, m.v || 0));   // seq cũ = trả lời cho quân đã qua
+  else if (m.kind === 'claim' && m.seq === G.st.mj.seq) {      // seq cũ = trả lời cho quân đã qua
+    const yields = isBotCid(G.st, cid) ? [] : G.st.mj.order.flatMap((c, i) => (isBotCid(G.st, c) ? [i] : []));   // người lấy quân thì máy nhường
+    act((pub, priv) => E.respond(pub, priv, s, m.type, m.v || 0, yields));
+  }
 }
 
 /* ---------- máy ---------- */
@@ -73,13 +78,14 @@ function botTurn(st) {
   const mj = st.mj;
   if (!mj || st.phase !== 'playing' || mj.phase === 'over') return null;
   if (mj.phase === 'claim') {
-    const s = E.waitingSeats(data()).find((x) => isBotCid(st, mj.order[x]));
-    return s === undefined ? null : mj.order[s];
+    const waiting = E.waitingSeats(data());
+    if (!waiting.length || waiting.some((x) => !isBotCid(st, mj.order[x]))) return null;   // còn người chưa bấm thì máy đợi
+    return mj.order[waiting[0]];
   }
   const cid = mj.order[mj.turn];
   return isBotCid(st, cid) ? cid : null;
 }
-function botAct(cid, level = G.st.botLevel || 'normal') {
+function botAct(cid, level = botStyle()) {
   const mj = G.st.mj, s = seatOf(cid);
   if (s < 0) return;
   if (mj.phase === 'claim') {
@@ -246,9 +252,11 @@ function renderLobby(st, host) {
       <li><b>Ăn</b>: chỉ lấy quân của người ngay trước mình để thành dây. <b>Phỗng</b>: lấy quân của bất kỳ ai khi đang có đôi.</li>
       <li><b>Khui</b>: đủ 4 quân giống nhau, được bốc bù 1 quân. Khui thêm vào bộ đã phỗng mà người khác đang chờ quân đó thì họ được cướp để ù.</li>
       <li><b>Hoa</b>: bốc phải thì lật ra, bốc bù. Hoa không tính vào bài.</li>
-      <li>Ưu tiên: ù → phỗng/khui → ăn. Hai người cùng ù thì người gần lượt hơn thắng. Hết bài mà chưa ai ù là hòa. Ai ù làm cái ván sau.</li></ol></details>
+      <li>Ưu tiên: ù → phỗng/khui → ăn. Hai người cùng ù thì người gần lượt hơn thắng. Hết bài mà chưa ai ù là hòa. Ai ù làm cái ván sau.</li>
+      <li><b>Chơi với máy</b>: quân nào bạn ăn/phỗng/ù được thì máy đợi, bạn bấm BỎ QUA thì máy mới được lấy.</li>
+      <li><b>Mức Vừa</b>: máy chỉ ù bài đẹp (một chất được kèm chữ, toàn phỗng, hoặc có phỗng Trung Phát Bạch / gió chỗ nó ngồi); còn ${LATE_WALL} quân trở xuống thì máy ù cả bài thường. Bạn lúc nào cũng ù được như thường.</li></ol></details>
     <p class="hint center">📱 Vào ván màn hình xoay ngang, bạn cầm ngang máy nhé.</p>
-    ${host ? botCardHtml(st) + '<button class="btn big" data-act="start">CHIA BÀI</button><p class="hint center">Thiếu người thì máy tự ngồi vào cho đủ 4.</p>' : '<p class="hint center">Chờ chủ phòng chia bài…</p>'}`;
+    ${host ? botCardHtml(st) + `<p class="hint center">${st.botLevel === 'easy' ? 'Dễ: máy đủ 4 phu + 1 đôi là ù.' : 'Vừa: máy nuôi bài đẹp mới ù, ván kéo dài hơn.'}</p>` + '<button class="btn big" data-act="start">CHIA BÀI</button><p class="hint center">Thiếu người thì máy tự ngồi vào cho đủ 4.</p>' : '<p class="hint center">Chờ chủ phòng chia bài…</p>'}`;
 }
 function renderOver(el, host) {
   const st = G.st, mj = st.mj;
@@ -302,7 +310,7 @@ registerGame({
   createHint: 'Bạn làm chủ phòng: điện thoại của bạn chia bài và giữ luật. Gửi mã phòng cho người chơi cùng; thiếu người thì máy ngồi vào cho đủ 4.',
   maxPlayers: 4, joinMidGame: false, kickMidGame: false, panel: '#rMJ',
   bots: true, botTurn, botAct: (cid) => botAct(cid),
-  botDelay: () => { const mj = G.st.mj; return !mj ? 0 : CALL[mj.ev?.type] ? 700 : mj.river.length ? 0 : 1300; },   // đầu ván chờ chia bài xong
+  botDelay: () => { const mj = G.st.mj; return !mj ? 0 : BOT_SLOW + (CALL[mj.ev?.type] ? 700 : mj.river.length ? 0 : 1300); },   // đầu ván chờ chia bài xong
   quietActs: ['mjdiscard', 'mjclaim', 'mjhu', 'mjkong'],
   hostStart, renderLobby, renderGame, renderOver, renderBar, onState,
   onPlayerJoined: sendHandTo,

@@ -133,17 +133,20 @@ export function selfKong(pub, priv, s, kind) {
 export function viewFor(pub, priv, s) {
   const hand = handOf(pub, priv, s);
   const open = [...pub.river.map((r) => r[0]), ...pub.order.flatMap((c) => pub.melds[c].flatMap((m) => m.tiles))];
-  return { hand, melds: meldsOf(pub, s), seen: counts([...hand, ...open].filter((id) => !isFlower(id))), drawn: priv.drawn };
+  return { hand, melds: meldsOf(pub, s), seen: counts([...hand, ...open].filter((id) => !isFlower(id))), drawn: priv.drawn,
+    seat: s, last: pub.last ? pub.last.id : null, wall: priv.wall.length };
 }
 
 export const waitingSeats = (priv) => Object.keys(priv.pend).map(Number).filter((s) => !priv.resp[s]);
 
-/* Một người trả lời lời hỏi: type = hu | kong | pong | chi | pass; chi thì v là số thứ tự kiểu ăn */
-export function respond(pub, priv, s, type, v = 0) {
+/* Một người trả lời lời hỏi: type = hu | kong | pong | chi | pass; chi thì v là số thứ tự kiểu ăn.
+   yields = các ghế phải nhường (ghế máy khi người trả lời là người thật): người đã lấy quân thì họ mất quyền, kể cả đang ù được. */
+export function respond(pub, priv, s, type, v = 0, yields = []) {
   const o = priv.pend[s];
   if (pub.phase !== 'claim' || !o || priv.resp[s] || !['hu', 'kong', 'pong', 'chi', 'pass'].includes(type)) return false;   // type đến từ máy khách: chỉ nhận đúng 5 loại
   if (type === 'chi') { if (!Number.isInteger(v) || !o.chi[v]) return false; } else if (type !== 'pass' && !o[type]) return false;
   priv.resp[s] = { type, v };
+  if (type !== 'pass') yields.forEach((x) => { delete priv.pend[x]; delete priv.resp[x]; });
   resolve(pub, priv);
   tidy(pub, priv);
   return true;
