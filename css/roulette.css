@@ -1,0 +1,111 @@
+/* ===== Roulette ===== */
+.rlstrip .pks small{min-height:13px}
+.rldot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--seat)}
+.rlstrip .xdh b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlstrip .xdh .good{flex:none}
+
+/* bánh xe + thông tin: lúc đặt cược thì bánh xe nhỏ nằm bên trái, lúc quay thì phóng to ra giữa */
+.rltop{display:flex;align-items:center;gap:12px;margin:8px 0;padding:10px 12px;border-radius:var(--r-lg);background:var(--felt);color:#fff}
+.rltop.big{flex-direction:column;gap:8px}
+.rlwheel{position:relative;flex:none;width:108px;aspect-ratio:1;transition:width .45s var(--e-out)}
+.rltop.big .rlwheel{width:min(100%,320px,44vh)}
+.rlwheel svg{display:block;width:100%;height:100%}
+.rlw-wood{fill:#6b3a18;stroke:#d9a441;stroke-width:1.6}
+.rlw-track{fill:#3a1f0f;stroke:#a8772c;stroke-width:1}
+.rlw-stud{fill:#f0d488}
+.rlw-metal{fill:#d9a441}
+.rlw-r{fill:#c1272d}.rlw-k{fill:#17171c}.rlw-g{fill:#0f8a4a}
+.rlw-deep{opacity:.78}
+.rlw-spin text{fill:#fff;font:700 7.6px/1 var(--display);text-anchor:middle}
+.rlw-fret{stroke:#e6c06a;stroke-width:.7;fill:none}
+.rlw-cone{fill:#8a4b22}.rlw-cone2{fill:#a25c2b;stroke:#d9a441;stroke-width:1}
+.rlw-ball{fill:#fff;stroke:#5b6270;stroke-width:1}
+.rlw-ball[hidden]{display:none}
+.rlres{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;translate:-50% -50%;display:grid;place-items:center;border-radius:50%;
+  box-shadow:0 0 0 2px #f0d488,0 3px 10px #0008;color:#fff;font:800 14px/1 var(--display);font-variant-numeric:tabular-nums;animation:rlpop .45s var(--e-spring) both}
+.rltop.big .rlres{font-size:40px}
+@keyframes rlpop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+.rlres.r,.rlhist i.r,.rlbig.r{background:#c1272d}.rlres.k,.rlhist i.k,.rlbig.k{background:#17171c}.rlres.g,.rlhist i.g,.rlbig.g{background:#0f8a4a}
+.rlinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.rltop.big .rlinfo{flex:none;width:100%;align-items:center}
+.rlnote{font-size:13px;color:#d6f2e6;font-weight:600}
+.rltop.big .rlnote{font-size:15px;text-align:center}
+.rlclock{align-self:flex-start;padding:3px 12px;border-radius:999px;background:#0006;font:800 16px/1.4 var(--display);font-variant-numeric:tabular-nums;color:#ffe9a8}
+.rltop.big .rlclock{align-self:center}
+.rlclock.hot{background:#c1272d;color:#fff}
+.rlhist{display:flex;gap:4px;overflow:hidden;flex-wrap:wrap;max-height:48px}
+.rltop.big .rlhist{justify-content:center;max-height:22px}
+.rlhist i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--display);font-style:normal;color:#fff;box-shadow:0 0 0 1px #ffffff40}
+.rlhist i:first-child{box-shadow:0 0 0 2px #f0d488}
+.rlhist .hint{color:#b7dccd;margin:0;font-size:12px}
+.rlbig{display:inline-grid;place-items:center;width:76px;height:76px;border-radius:50%;color:#fff;font:800 34px/1 var(--display);box-shadow:0 0 0 3px #f0d488}
+
+/* bàn cược dọc */
+.rltable{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) repeat(3,minmax(0,1fr));grid-template-rows:repeat(14,29px);gap:3px;margin:8px 0;padding:6px;border-radius:var(--r);background:var(--felt)}
+.rlc{position:relative;min-width:0;padding:0;border:1px solid #ffffff59;border-radius:6px;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;
+  font:800 14px/1 var(--display);font-variant-numeric:tabular-nums;touch-action:manipulation;user-select:none;transition:transform .12s var(--e-out),opacity .2s}
+.rlc:active{transform:scale(.94)}
+.rltable.lock .rlc:active{transform:none}
+.rlc.num.r,.rlc.out.r{background:#c1272d}.rlc.num.k,.rlc.out.k{background:#17171c}.rlc.num.g{background:#0f8a4a}
+.rlc.out{font-size:12px}
+.rlc.v{flex-direction:column;gap:2px}
+.rlc.on{border-color:#ffd75e;box-shadow:inset 0 0 0 1px #ffd75e}
+.rlc.num>span:first-child{margin-right:14px}
+.rlchip{position:absolute;right:3px;top:50%;translate:0 -50%;min-width:23px;height:23px;padding:0 3px;border-radius:999px;display:grid;place-items:center;
+  background:#ffd75e;color:#2b1a00;border:2px dashed #fff;font:800 10px/1 var(--display)}
+.rlc.v .rlchip{position:static;translate:none}
+.rldots{position:absolute;left:3px;top:3px;display:flex;flex-wrap:wrap;gap:2px;max-width:18px}
+.rlc.v .rldots{max-width:30px;top:2px;left:2px;gap:1px}
+.rlc.v .rldots i{width:6px;height:6px}
+.rlc.out:not(.v).on>span:first-child{margin-right:18px}
+.rldots i{width:7px;height:7px;border-radius:50%;background:var(--seat);box-shadow:0 0 0 1px #000a}
+.rlc.hit{border-color:#fff;box-shadow:0 0 0 2px #fff,0 0 12px 3px #ffe27a;z-index:1;animation:rlhit .9s ease-in-out 2}
+@keyframes rlhit{50%{filter:brightness(1.5)}}
+.rlc.lose{opacity:.4}
+.rltable.lock .rlc:not(.on):not(.hit){opacity:.75}
+.rlme{font-size:12px;color:#d6f2e6}.rlme b{color:#ffe9a8}.rlme b.bad{color:#ff9a9a}
+.rltop.big .rlme{display:none}
+
+/* thanh nút: thêm nút gỡ cược; chỗ chờ lúc quay cao bằng hàng nút */
+.rlu{gap:8px}
+.rlu .seg{width:44px;height:44px}
+.rlu .seg:nth-child(5){--chip:#5b6270;font-size:18px}
+.rlu .seg:disabled{opacity:.3}
+.rlwait{min-height:46px;display:grid;place-items:center;margin:0 auto;color:var(--mute);font-size:13px}
+.rlauto{display:flex;gap:6px}.rlauto .seg{flex:1;white-space:nowrap;padding-left:2px;padding-right:2px}
+/* nút chat nằm gọn cạnh hàng chip để không đè lên bàn cược */
+body:has(#s-room.active #rRL:not([hidden])):has(#rKinhBar .rlu) .chatfab{right:8px;bottom:calc(var(--barh,0px) - 56px);width:38px;height:38px;font-size:17px}
+
+/* màn hình điện thoại: bỏ hàng tên phía trên (ô người chơi đã có tên, chip, 🏆) và thu bàn lại cho khỏi phải cuộn */
+@media (max-height:940px){
+  #s-room:has(#rRL:not([hidden])) #rPlayers{display:none}
+  .rltable{grid-template-rows:repeat(14,26px);margin:6px 0}
+  .rltop{margin:6px 0}
+  .rlwheel{width:100px}
+  #rRL .rlstrip{margin:4px 0;gap:5px}
+  #rRL .pks{padding:4px 5px}
+  #rRL .g3 .pks{padding:2px 4px}
+  #rRL .g3 .pks small{display:none}
+  #rRL.rlmany .rltable{grid-template-rows:repeat(14,24px)}
+}
+@media (max-height:800px){
+  .rltable{grid-template-rows:repeat(14,23px);gap:2px;margin:4px 0;padding:5px}
+  .rlc{font-size:13px}.rlc.out{font-size:11px}
+  .rlchip{min-width:20px;height:20px;border-width:1.5px;font-size:9px}
+  .rltop{margin:4px 0;padding:6px 10px;gap:10px}
+  .rlwheel{width:86px}
+  .rlinfo{gap:3px}
+  .rlhist{max-height:22px}
+  #rRL .pks small{display:none}
+  #rRL.rlmany .rltable{grid-template-rows:repeat(14,21px)}
+}
+@media (max-height:700px){
+  .rltable{grid-template-rows:repeat(14,21px)}
+  .rlc{font-size:12px}.rlc.out{font-size:10px}
+  .rlchip{min-width:18px;height:18px}
+  .rlwheel{width:72px}
+  #rRL.rlmany .rltable{grid-template-rows:repeat(14,19px)}
+}
+@media (max-height:660px){
+  .rltable,#rRL.rlmany .rltable{grid-template-rows:repeat(14,19px)}
+}

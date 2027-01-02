@@ -362,6 +362,22 @@ export function makeEngine(ctx, dest) {
       tone({ f: 1760, t: t + 0.12, dur: 0.3, vol: 0.07, send: 0.2 });
     },
 
+    /* ---- Roulette: bi lăn trên vành gỗ, gõ vào gờ chậm dần, rơi nảy lách cách rồi nằm yên (khớp với hoạt ảnh 5,4 giây) ---- */
+    rlSpin(t) {
+      noise({ t, dur: 3.7, vol: 0.05, type: 'bandpass', f: 1900, to: 650, q: 1.4, a: 0.2 });
+      let at = 0, gap = 0.085;
+      while (at < 3.45) {
+        noise({ t: t + at, dur: 0.012, vol: 0.08, type: 'bandpass', f: rnd(3000, 3800), q: 3, a: 0.001 });
+        at += gap; gap *= 1.07;
+      }
+      [3.55, 3.76, 3.94, 4.1, 4.24, 4.36, 4.47, 4.57].forEach((d, i) => {
+        const v = 0.2 * (1 - i / 10);
+        tone({ f: rnd(1700, 2500), to: 900, t: t + d, dur: 0.045, type: 'triangle', vol: v, a: 0.001 });
+        noise({ t: t + d, dur: 0.018, vol: v * 0.8, type: 'bandpass', f: rnd(2400, 3400), q: 2, a: 0.001 });
+      });
+      tone({ f: 1318.5, t: t + 4.75, dur: 0.6, vol: 0.09, send: 0.25 });
+    },
+
     /* ---- Bắn tàu ---- */
     boom(t) {            // trúng tàu: đại bác nổ, tiếng ầm trầm rồi vỡ vụn
       tone({ f: 120, to: 38, t, dur: 0.55, vol: 0.45, a: 0.002 });

@@ -19,6 +19,18 @@ const num = (x, y, size, fill, t) => `<text x="${x}" y="${y}" text-anchor="middl
 const line = (d, col, w) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 2.8}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 const ICONS = {
+  /* Roulette: bánh xe nhìn từ trên, các ô đỏ đen và viên bi trắng */
+  roulette: () => {
+    const p = (r, a) => (32 + r * Math.sin(a * Math.PI / 180)).toFixed(2) + ' ' + (32 - r * Math.cos(a * Math.PI / 180)).toFixed(2);
+    const wedges = Array.from({ length: 12 }, (_, i) => `<path d="M32 32L${p(19, i * 30 - 15)}A19 19 0 0 1 ${p(19, i * 30 + 15)}Z" fill="${i === 0 ? '#1f9d55' : i % 2 ? RED : '#1d1a1e'}"/>`).join('');
+    return tile('#0b6b52',
+      `<circle cx="32" cy="32" r="25" fill="#c98a4b" ${OUT}/>
+       ${wedges}<circle cx="32" cy="32" r="19" fill="none" stroke="${INK}" stroke-width="2"/>
+       <circle cx="32" cy="32" r="9.5" fill="${CREAM}" ${OUT}/>
+       <path d="M32 25.5V38.5M25.5 32H38.5" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="32" r="3.4" fill="#ffc933" stroke="${INK}" stroke-width="1.8"/>
+       <circle cx="45.5" cy="16.5" r="5" fill="#fff" ${OUT}/>`);
+  },
+
   /* Lô tô: quả bóng bốc số */
   loto: () => tile('#e8505b',
     `<circle cx="32" cy="32" r="21.5" fill="${CREAM}" ${OUT}/>
